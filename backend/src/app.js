@@ -7,6 +7,7 @@ import { CLIENT_URL, NODE_ENV } from "./config/env.js";
 import notFound from "./middlewares/notFound.middleware.js";
 import errorHandler from "./middlewares/error.middleware.js";
 import authRoutes from "./routes/auth.routes.js";
+import orderRoutes from "./routes/order.routes.js";
 
 const app = express();
 
@@ -33,8 +34,9 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok", message: "Server is healthy and connected" });
 });
 
-// 6. مسارات المصادقة والمستخدمين
+// 6. مسارات المصادقة والمستخدمين والطلبات
 app.use("/api/auth", authRoutes);
+app.use("/api/orders", orderRoutes);
 
 // 7. التقاط المسارات غير الموجودة (404) ومعالج الأخطاء المركزي
 app.use(notFound);
