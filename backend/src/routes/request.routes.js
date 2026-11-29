@@ -1,0 +1,21 @@
+import express from "express";
+import {
+  getMyRequests,
+  getRequestById,
+  updateRequest,
+} from "../controllers/request.controller.js";
+
+import { protect } from "../middlewares/auth.middleware.js";
+
+const router = express.Router();
+
+// Get all logged-in user's requests
+router.get("/", protect, getMyRequests);
+
+// Get one request by ID
+router.get("/:id", protect, getRequestById);
+
+// Update a request
+router.put("/:id", protect, updateRequest);
+
+export default router;

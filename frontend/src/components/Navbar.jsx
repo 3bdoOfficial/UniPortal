@@ -1,4 +1,5 @@
 
+
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthCtx";
 
@@ -43,6 +44,10 @@ export default function Navbar() {
           <>
             <Link to="/profile" style={linkStyle}>
               Profile ({user.firstName})
+            </Link>
+
+            <Link to="/requests" style={linkStyle}>
+              My Requests
             </Link>
 
             <button
