@@ -1,4 +1,3 @@
-
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthCtx";
 
@@ -10,6 +9,13 @@ export default function Navbar() {
     textDecoration: "none",
     fontWeight: "700",
   };
+
+  const profilePath =
+    user?.role === "admin"
+      ? "/admin/profile"
+      : user?.role === "staff"
+        ? "/staff/profile"
+        : "/profile";
 
   return (
     <header
@@ -34,16 +40,29 @@ export default function Navbar() {
         UniPortal
       </Link>
 
-      <nav style={{ display: "flex", gap: "1.25rem", alignItems: "center" }}>
+      <nav
+        style={{
+          display: "flex",
+          gap: "1.25rem",
+          alignItems: "center",
+          flexWrap: "wrap",
+        }}
+      >
         <Link to="/" style={linkStyle}>
           Home
         </Link>
 
         {user ? (
           <>
-            <Link to="/profile" style={linkStyle}>
+            <Link to={profilePath} style={linkStyle}>
               Profile ({user.firstName})
             </Link>
+
+            {user.role === "admin" && (
+              <Link to="/admin/create-staff" style={linkStyle}>
+                Create Staff
+              </Link>
+            )}
 
             <button
               onClick={logoutUser}
@@ -63,7 +82,15 @@ export default function Navbar() {
         ) : (
           <>
             <Link to="/login" style={linkStyle}>
-              Login
+              Student Login
+            </Link>
+
+            <Link to="/staff/login" style={linkStyle}>
+              Staff Login
+            </Link>
+
+            <Link to="/admin/login" style={linkStyle}>
+              Admin Login
             </Link>
 
             <Link to="/register" style={linkStyle}>

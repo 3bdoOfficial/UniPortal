@@ -56,6 +56,46 @@ export default function HomePage() {
           Open Student Registration System →
         </Link>
       </p>
+
+      <div
+        style={{
+          display: "flex",
+          gap: "1rem",
+          flexWrap: "wrap",
+          marginTop: "1rem",
+        }}
+      >
+        <Link
+          to="/login"
+          style={{
+            color: "#3D6DA3",
+            fontWeight: "600",
+            textDecoration: "none",
+          }}
+        >
+          Student Login →
+        </Link>
+        <Link
+          to="/staff/login"
+          style={{
+            color: "#3D6DA3",
+            fontWeight: "600",
+            textDecoration: "none",
+          }}
+        >
+          Staff Login →
+        </Link>
+        <Link
+          to="/admin/login"
+          style={{
+            color: "#3D6DA3",
+            fontWeight: "600",
+            textDecoration: "none",
+          }}
+        >
+          Admin Login →
+        </Link>
+      </div>
     </section>
   );
 }

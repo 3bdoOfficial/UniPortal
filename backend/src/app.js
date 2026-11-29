@@ -7,6 +7,7 @@ import { CLIENT_URL, NODE_ENV } from "./config/env.js";
 import notFound from "./middlewares/notFound.middleware.js";
 import errorHandler from "./middlewares/error.middleware.js";
 import authRoutes from "./routes/auth.routes.js";
+import adminRoutes from "./routes/admin.routes.js";
 
 const app = express();
 
@@ -35,6 +36,7 @@ app.get("/api/health", (req, res) => {
 
 // 6. مسارات المصادقة والمستخدمين
 app.use("/api/auth", authRoutes);
+app.use("/api/admin", adminRoutes);
 
 // 7. التقاط المسارات غير الموجودة (404) ومعالج الأخطاء المركزي
 app.use(notFound);

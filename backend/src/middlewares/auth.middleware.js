@@ -1,5 +1,5 @@
 import jwt from "jsonwebtoken";
-import User from "../models/User.js";
+import { User } from "../models/index.js";
 import { JWT_SECRET } from "../config/env.js";
 
 // 1. Authentication Middleware (protect): يتحقق من هوية المستخدم عبر الـ JWT Token
