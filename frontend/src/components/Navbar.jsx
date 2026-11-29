@@ -1,4 +1,3 @@
-
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthCtx";
 import { useCart } from "../context/CartCtx";
@@ -12,6 +11,13 @@ export default function Navbar() {
     textDecoration: "none",
     fontWeight: "700",
   };
+
+  const profilePath =
+    user?.role === "admin"
+      ? "/admin/profile"
+      : user?.role === "staff"
+        ? "/staff/profile"
+        : "/profile";
 
   return (
     <header
@@ -36,72 +42,89 @@ export default function Navbar() {
         UniPortal
       </Link>
 
-      <nav style={{ display: "flex", gap: "1.25rem", alignItems: "center" }}>
+      <nav
+        style={{
+          display: "flex",
+          gap: "1.25rem",
+          alignItems: "center",
+          flexWrap: "wrap",
+        }}
+      >
         <Link to="/" style={linkStyle}>
           Home
         </Link>
 
-        <Link
-          to="/cart"
-          aria-label={`Service Cart (${cartCount} selected)`}
-          title="Selected Services Cart"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "0.4rem",
-            padding: "0.35rem 0.65rem",
-            borderRadius: "8px",
-            border: "1px solid #C6D6EC",
-            backgroundColor: "#F9F3EB",
-            color: "#1A3E6C",
-            textDecoration: "none",
-            fontWeight: "700",
-          }}
-        >
-          <svg
-            width="19"
-            height="19"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.1"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <circle cx="9" cy="21" r="1" />
-            <circle cx="20" cy="21" r="1" />
-            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-          </svg>
-          <span>Cart</span>
-          <span
+        {(!user || user.role === "student") && (
+          <Link
+            to="/cart"
+            aria-label={`Service Cart (${cartCount} selected)`}
+            title="Selected Services Cart"
             style={{
-              minWidth: "20px",
-              height: "20px",
-              padding: "0 6px",
-              borderRadius: "999px",
-              backgroundColor: cartCount > 0 ? "#1A3E6C" : "#94a3b8",
-              color: "#ffffff",
-              fontSize: "0.75rem",
-              fontWeight: "700",
               display: "inline-flex",
               alignItems: "center",
-              justifyContent: "center",
+              gap: "0.4rem",
+              padding: "0.35rem 0.65rem",
+              borderRadius: "8px",
+              border: "1px solid #C6D6EC",
+              backgroundColor: "#F9F3EB",
+              color: "#1A3E6C",
+              textDecoration: "none",
+              fontWeight: "700",
             }}
           >
-            {cartCount}
-          </span>
-        </Link>
+            <svg
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="9" cy="21" r="1" />
+              <circle cx="20" cy="21" r="1" />
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+            </svg>
+            <span>Cart</span>
+            <span
+              style={{
+                minWidth: "20px",
+                height: "20px",
+                padding: "0 6px",
+                borderRadius: "999px",
+                backgroundColor: cartCount > 0 ? "#1A3E6C" : "#94a3b8",
+                color: "#ffffff",
+                fontSize: "0.75rem",
+                fontWeight: "700",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              {cartCount}
+            </span>
+          </Link>
+        )}
 
         {user ? (
           <>
-            <Link to="/orders" style={linkStyle}>
-              Orders
-            </Link>
+            {user.role === "student" && (
+              <Link to="/orders" style={linkStyle}>
+                Orders
+              </Link>
+            )}
 
-            <Link to="/profile" style={linkStyle}>
+            <Link to={profilePath} style={linkStyle}>
               Profile ({user.firstName})
             </Link>
+
+            {user.role === "admin" && (
+              <Link to="/admin/create-staff" style={linkStyle}>
+                Create Staff
+              </Link>
+            )}
 
             <button
               onClick={logoutUser}
@@ -121,7 +144,15 @@ export default function Navbar() {
         ) : (
           <>
             <Link to="/login" style={linkStyle}>
-              Login
+              Student Login
+            </Link>
+
+            <Link to="/staff/login" style={linkStyle}>
+              Staff Login
+            </Link>
+
+            <Link to="/admin/login" style={linkStyle}>
+              Admin Login
             </Link>
 
             <Link to="/register" style={linkStyle}>

@@ -1,39 +1,17 @@
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
-import User from "../models/User.js";
+import { User, Student } from "../models/index.js";
 import { JWT_SECRET, JWT_EXPIRES_IN } from "../config/env.js";
+import {
+  EMAIL_RE,
+  isValidPhone,
+  validateLettersText,
+  validateBaseAccountFields,
+  validatePassword,
+  formatUser,
+} from "../utils/userHelpers.js";
 
-const NAME_RE = /^[A-Za-z\u0600-\u06FF\s'-]+$/;
-const ACADEMIC_TEXT_RE = /^[A-Za-z\u0600-\u06FF\s&'-]+$/;
-const EMAIL_RE = /^\S+@\S+\.\S+$/;
-const PHONE_RE = /^\+?[\d\s()-]+$/;
-
-const validateLettersText = (value, label, maxLen, allowAmpersand = false) => {
-  const val = typeof value === "string" ? value.trim() : "";
-  if (!val) return `${label} is required.`;
-  if (/\d/.test(val)) return `${label} cannot contain numbers (letters only).`;
-  const pattern = allowAmpersand ? ACADEMIC_TEXT_RE : NAME_RE;
-  if (!pattern.test(val)) return `${label} can only contain letters.`;
-  if (val.length < 2 || val.length > maxLen) {
-    return `${label} must be between 2 and ${maxLen} characters.`;
-  }
-  return "";
-};
-
-const formatUser = (user) => ({
-  id: user._id,
-  firstName: user.firstName,
-  lastName: user.lastName,
-  studentId: user.studentId,
-  email: user.email,
-  phone: user.phone,
-  faculty: user.faculty,
-  department: user.department,
-  academicYear: user.academicYear,
-  role: user.role,
-});
-
-// POST /api/auth/register
+// POST /api/auth/register (Student registration only)
 export const register = async (req, res, next) => {
   try {
     const {
@@ -49,18 +27,16 @@ export const register = async (req, res, next) => {
       academicYear,
     } = req.body;
 
-    const errors = {};
-
     // 1. التحقق من الحقول المطلوبة وصيغة الأسماء والكلية والقسم
-    const firstNameErr = validateLettersText(firstName, "First name", 50);
-    if (firstNameErr) errors.firstName = firstNameErr;
-
-    const lastNameErr = validateLettersText(lastName, "Last name", 50);
-    if (lastNameErr) errors.lastName = lastNameErr;
+    const errors = validateBaseAccountFields({
+      firstName,
+      lastName,
+      email,
+      phone,
+      password,
+    });
 
     if (!studentId?.trim()) errors.studentId = "Student ID is required.";
-    if (!email?.trim()) errors.email = "Email address is required.";
-    if (!phone?.trim()) errors.phone = "Phone number is required.";
 
     const facultyErr = validateLettersText(faculty, "Faculty", 100, true);
     if (facultyErr) errors.faculty = facultyErr;
@@ -70,7 +46,6 @@ export const register = async (req, res, next) => {
 
     if (!academicYear?.trim())
       errors.academicYear = "Academic year is required.";
-    if (!password) errors.password = "Password is required.";
 
     if (Object.keys(errors).length > 0) {
       return res.status(400).json({
@@ -80,21 +55,12 @@ export const register = async (req, res, next) => {
       });
     }
 
-    // 2. التحقق من تطابق كلمتي المرور
-    if (confirmPassword !== undefined && password !== confirmPassword) {
+    // 2. التحقق من تطابق كلمتي المرور وطول كلمة المرور
+    const passwordErr = validatePassword(password, confirmPassword);
+    if (passwordErr) {
       return res.status(400).json({
         success: false,
-        message: "Passwords do not match.",
-        errors: { confirmPassword: "Passwords do not match." },
-      });
-    }
-
-    // 3. التحقق من طول كلمة المرور
-    if (password.length < 8) {
-      return res.status(400).json({
-        success: false,
-        message: "Password must be at least 8 characters.",
-        errors: { password: "Password must be at least 8 characters." },
+        ...passwordErr,
       });
     }
 
@@ -112,7 +78,7 @@ export const register = async (req, res, next) => {
     }
 
     // 5. التحقق من عدم تكرار الرقم الجامعي
-    const studentIdExists = await User.findOne({ studentId: cleanStudentId });
+    const studentIdExists = await Student.findOne({ studentId: cleanStudentId });
     if (studentIdExists) {
       return res.status(409).json({
         success: false,
@@ -124,8 +90,8 @@ export const register = async (req, res, next) => {
     // 6. تشفير كلمة المرور بشكل صريح قبل الحفظ
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // 7. إنشاء المستخدم في قاعدة البيانات
-    const user = await User.create({
+    // 7. إنشاء حساب الطالب في قاعدة البيانات
+    const user = await Student.create({
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       studentId: cleanStudentId,
@@ -135,7 +101,6 @@ export const register = async (req, res, next) => {
       department: department.trim(),
       academicYear: academicYear.trim(),
       password: hashedPassword,
-      role: "student",
     });
 
     const token = jwt.sign({ id: user._id, role: user.role }, JWT_SECRET, {
@@ -209,7 +174,7 @@ export const getProfile = async (req, res) => {
 
 // PUT /api/auth/profile
 // مسموح بتعديل البيانات الشخصية الأربعة فقط (firstName, lastName, email, phone)
-// والبيانات الأكاديمية (studentId, faculty, department, academicYear) غير قابلة للتعديل
+// والبيانات الأكاديمية / الوظيفية غير قابلة للتعديل
 export const updateProfile = async (req, res, next) => {
   try {
     const { firstName, lastName, email, phone } = req.body;
@@ -256,8 +221,7 @@ export const updateProfile = async (req, res, next) => {
 
     if (phone !== undefined) {
       const val = String(phone).trim();
-      const digits = val.replace(/\D/g, "");
-      if (!val || !PHONE_RE.test(val) || digits.length < 7 || digits.length > 15) {
+      if (!val || !isValidPhone(val)) {
         errors.phone =
           "Please provide a valid phone number (7-15 digits, optional country code).";
       } else {

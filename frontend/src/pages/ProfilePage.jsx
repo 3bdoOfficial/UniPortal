@@ -1,6 +1,5 @@
-
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthCtx";
 import { authService } from "../services/authService";
 
@@ -47,7 +46,8 @@ export default function ProfilePage() {
 
   const validateName = (value, label) => {
     if (!value) return `${label} is required.`;
-    if (/\d/.test(value)) return `${label} cannot contain numbers (letters only).`;
+    if (/\d/.test(value))
+      return `${label} cannot contain numbers (letters only).`;
     if (!/^[A-Za-z\u0600-\u06FF\s'-]+$/.test(value)) {
       return `${label} can only contain letters.`;
     }
@@ -73,7 +73,12 @@ export default function ProfilePage() {
       return "Please provide a valid email address.";
     }
     const digits = phone.replace(/\D/g, "");
-    if (!phone && /^\+?[\d\s()-]+$/.test(phone) && digits.length > 7 && digits.length < 15) {
+    if (
+      !phone &&
+      /^\+?[\d\s()-]+$/.test(phone) &&
+      digits.length > 7 &&
+      digits.length < 15
+    ) {
       return "Please provide a valid phone number (7-15 digits).";
     }
     return "";
@@ -117,9 +122,7 @@ export default function ProfilePage() {
       setEditing(false);
       setSuccess("Profile updated successfully.");
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Could not update profile."
-      );
+      setError(err.response?.data?.message || "Could not update profile.");
     } finally {
       setSaving(false);
     }
@@ -142,41 +145,74 @@ export default function ProfilePage() {
   };
 
   const handleLogout = () => {
+    const role = user?.role;
     logoutUser();
-    navigate("/login");
+    if (role === "admin") {
+      navigate("/admin/login");
+    } else if (role === "staff") {
+      navigate("/staff/login");
+    } else {
+      navigate("/login");
+    }
   };
 
   if (loading) {
     return <p style={{ textAlign: "center" }}>Loading profile...</p>;
   }
 
-  // Default values when no student is logged in
+  // Default values when no user is logged in
   const currentUser = {
     firstName: "",
     lastName: "",
     email: "",
     phone: "",
     studentId: "",
+    staffId: "",
+    adminId: "",
     faculty: "",
     department: "",
     academicYear: "",
+    role: "student",
     ...user,
   };
 
+  const role = currentUser.role || "student";
+  const portalTitle =
+    role === "admin"
+      ? "ADMIN PORTAL"
+      : role === "staff"
+        ? "STAFF PORTAL"
+        : "STUDENT PORTAL";
+  const accountBadge =
+    role === "admin"
+      ? "Admin Account"
+      : role === "staff"
+        ? "Staff Account"
+        : "Student Account";
+  const subheadingText =
+    role === "admin"
+      ? "Manage your administrator account"
+      : role === "staff"
+        ? "Manage your personal and employment information"
+        : "Manage your personal and academic information";
+
   const fullName =
-    [currentUser.firstName, currentUser.lastName]
-      .filter(Boolean)
-      .join(" ") || "Student Name";
+    [currentUser.firstName, currentUser.lastName].filter(Boolean).join(" ") ||
+    "User Name";
 
   return (
     <div style={styles.page}>
       <aside style={styles.sidebar}>
         <h2 style={styles.logo}>UniPortal</h2>
-        <p style={styles.sideTitle}>STUDENT PORTAL</p>
+        <p style={styles.sideTitle}>{portalTitle}</p>
 
-        <div style={styles.activeItem}>
-          ▣ &nbsp; My Profile
-        </div>
+        <div style={styles.activeItem}>▣ &nbsp; My Profile</div>
+
+        {role === "admin" && (
+          <Link to="/admin/create-staff" style={styles.sideLink}>
+            ＋ &nbsp; Create Staff
+          </Link>
+        )}
 
         {user && (
           <button onClick={handleLogout} style={styles.logout}>
@@ -189,12 +225,10 @@ export default function ProfilePage() {
         <div style={styles.top}>
           <div>
             <h1 style={styles.heading}>My Profile</h1>
-            <p style={styles.subheading}>
-              Manage your personal and academic information
-            </p>
+            <p style={styles.subheading}>{subheadingText}</p>
           </div>
 
-          <span style={styles.badge}>Student Account</span>
+          <span style={styles.badge}>{accountBadge}</span>
         </div>
 
         <div style={styles.profileHeader}>
@@ -204,9 +238,7 @@ export default function ProfilePage() {
 
           <div>
             <h2 style={styles.name}>{fullName}</h2>
-            <p style={styles.email}>
-              {currentUser.email || "Student Email"}
-            </p>
+            <p style={styles.email}>{currentUser.email || "Student Email"}</p>
           </div>
         </div>
 
@@ -284,63 +316,123 @@ export default function ProfilePage() {
             </div>
           </section>
 
-          {/* Academic Information */}
-          <section style={styles.section}>
-            <h3 style={styles.sectionTitle}>Academic Information</h3>
+          {/* Role-specific Information */}
+          {role === "student" && (
+            <section style={styles.section}>
+              <h3 style={styles.sectionTitle}>Academic Information</h3>
 
-            <div style={styles.grid}>
-              <div>
-                <label style={styles.label}>Student ID</label>
-                <input
-                  value={currentUser.studentId}
-                  placeholder="Student ID"
-                  disabled
-                  style={styles.input}
-                />
-              </div>
+              <div style={styles.grid}>
+                <div>
+                  <label style={styles.label}>Student ID</label>
+                  <input
+                    value={currentUser.studentId}
+                    placeholder="Student ID"
+                    disabled
+                    style={styles.input}
+                  />
+                </div>
 
-              <div>
-                <label style={styles.label}>Faculty</label>
-                <input
-                  value={formData.faculty}
-                  placeholder="Faculty Name"
-                  disabled
-                  style={styles.input}
-                />
-              </div>
+                <div>
+                  <label style={styles.label}>Faculty</label>
+                  <input
+                    value={formData.faculty}
+                    placeholder="Faculty Name"
+                    disabled
+                    style={styles.input}
+                  />
+                </div>
 
-              <div>
-                <label style={styles.label}>Department</label>
-                <input
-                  value={formData.department}
-                  placeholder="Department Name"
-                  disabled
-                  style={styles.input}
-                />
-              </div>
+                <div>
+                  <label style={styles.label}>Department</label>
+                  <input
+                    value={formData.department}
+                    placeholder="Department Name"
+                    disabled
+                    style={styles.input}
+                  />
+                </div>
 
-              <div>
-                <label style={styles.label}>Academic Year</label>
-                <input
-                  value={formData.academicYear}
-                  placeholder="Academic Year"
-                  disabled
-                  style={styles.input}
-                />
+                <div>
+                  <label style={styles.label}>Academic Year</label>
+                  <input
+                    value={formData.academicYear}
+                    placeholder="Academic Year"
+                    disabled
+                    style={styles.input}
+                  />
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
+          )}
+
+          {role === "staff" && (
+            <section style={styles.section}>
+              <h3 style={styles.sectionTitle}>Staff Information</h3>
+
+              <div style={styles.grid}>
+                <div>
+                  <label style={styles.label}>Staff ID</label>
+                  <input
+                    value={currentUser.staffId}
+                    placeholder="Staff ID"
+                    disabled
+                    style={styles.input}
+                  />
+                </div>
+
+                <div>
+                  <label style={styles.label}>Faculty</label>
+                  <input
+                    value={currentUser.faculty}
+                    placeholder="Faculty Name"
+                    disabled
+                    style={styles.input}
+                  />
+                </div>
+
+                <div>
+                  <label style={styles.label}>Department</label>
+                  <input
+                    value={currentUser.department}
+                    placeholder="Department Name"
+                    disabled
+                    style={styles.input}
+                  />
+                </div>
+              </div>
+            </section>
+          )}
+
+          {role === "admin" && (
+            <section style={styles.section}>
+              <h3 style={styles.sectionTitle}>Administrator Information</h3>
+
+              <div style={styles.grid}>
+                <div>
+                  <label style={styles.label}>Role</label>
+                  <input value="Administrator" disabled style={styles.input} />
+                </div>
+
+                {currentUser.adminId && (
+                  <div>
+                    <label style={styles.label}>Admin ID</label>
+                    <input
+                      value={currentUser.adminId}
+                      disabled
+                      style={styles.input}
+                    />
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
 
           {error && <p style={styles.error}>{error}</p>}
           {success && <p style={styles.success}>{success}</p>}
 
           {user && editing && (
             <div style={styles.actions}>
-              <button
-                type="submit"
-                disabled={saving}
-                style={styles.saveButton}
-              >
+              <button type="submit" disabled={saving} style={styles.saveButton}>
                 {saving ? "Saving..." : "Save Changes"}
               </button>
 
@@ -400,6 +492,16 @@ const styles = {
     padding: "13px 10px",
     borderRadius: "7px",
     fontWeight: "bold",
+  },
+
+  sideLink: {
+    color: "#FFFFFF",
+    textDecoration: "none",
+    padding: "13px 10px",
+    borderRadius: "7px",
+    fontWeight: "600",
+    marginTop: "8px",
+    border: "1px solid rgba(198,214,236,0.35)",
   },
 
   logout: {
