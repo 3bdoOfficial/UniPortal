@@ -8,6 +8,8 @@ import StaffLoginPage from "./pages/StaffLoginPage";
 import AdminLoginPage from "./pages/AdminLoginPage";
 import CreateStaffPage from "./pages/CreateStaffPage";
 import ProfilePage from "./pages/ProfilePage";
+import CartPage from "./pages/CartPage";
+import OrdersPage from "./pages/OrdersPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 export default function App() {
@@ -19,6 +21,15 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/staff/login" element={<StaffLoginPage />} />
         <Route path="/admin/login" element={<AdminLoginPage />} />
+        <Route path="/cart" element={<CartPage />} />
+        <Route
+          path="/orders"
+          element={
+            <ProtectedRoute allowedRoles={["student"]}>
+              <OrdersPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/profile"
           element={
