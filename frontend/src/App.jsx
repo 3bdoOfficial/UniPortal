@@ -1,13 +1,15 @@
-
-
-
 import { Routes, Route } from "react-router-dom";
 import MainLayout from "./layouts/MainLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import HomePage from "./pages/HomePage";
 import RegisterPage from "./pages/RegisterPage";
 import LoginPage from "./pages/LoginPage";
+import StaffLoginPage from "./pages/StaffLoginPage";
+import AdminLoginPage from "./pages/AdminLoginPage";
+import CreateStaffPage from "./pages/CreateStaffPage";
 import ProfilePage from "./pages/ProfilePage";
+import CartPage from "./pages/CartPage";
+import OrdersPage from "./pages/OrdersPage";
 import RequestsPage from "./pages/RequestsPage";
 import RequestDetailsPage from "./pages/RequestDetailsPage";
 import EditRequestPage from "./pages/EditRequestPage";
@@ -20,16 +22,25 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/login" element={<LoginPage />} />
-
+        <Route path="/staff/login" element={<StaffLoginPage />} />
+        <Route path="/admin/login" element={<AdminLoginPage />} />
+        <Route path="/cart" element={<CartPage />} />
+        <Route
+          path="/orders"
+          element={
+            <ProtectedRoute allowedRoles={["student"]}>
+              <OrdersPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/profile"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={["student", "staff", "admin"]}>
               <ProfilePage />
             </ProtectedRoute>
           }
         />
-
         <Route
           path="/requests"
           element={
@@ -38,7 +49,6 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-
         <Route
           path="/requests/:id"
           element={
@@ -47,7 +57,6 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-
         <Route
           path="/requests/:id/edit"
           element={
@@ -56,7 +65,30 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-
+        <Route
+          path="/staff/profile"
+          element={
+            <ProtectedRoute allowedRoles={["staff"]}>
+              <ProfilePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/profile"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <ProfilePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/create-staff"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <CreateStaffPage />
+            </ProtectedRoute>
+          }
+        />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </MainLayout>
