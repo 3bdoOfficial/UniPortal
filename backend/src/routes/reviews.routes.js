@@ -5,7 +5,7 @@ import {
   createReview,
   updateReview,
   deleteReview,
-} from "../controllers/reviews.controllers.js";
+} from "../controllers/reviews.controller.js";
 
 import { protect } from "../middlewares/auth.middleware.js";
 
