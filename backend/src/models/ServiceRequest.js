@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-const orderServiceItemSchema = new mongoose.Schema(
+const serviceItemSchema = new mongoose.Schema(
   {
     serviceId: { type: String, required: true, trim: true },
     title: { type: String, required: true, trim: true },
@@ -12,7 +12,7 @@ const orderServiceItemSchema = new mongoose.Schema(
   { _id: false },
 );
 
-const orderSchema = new mongoose.Schema(
+const serviceRequestSchema = new mongoose.Schema(
   {
     user: {
       type: mongoose.Schema.Types.ObjectId,
@@ -22,9 +22,9 @@ const orderSchema = new mongoose.Schema(
     },
     userEmail: {
       type: String,
-      required: true,
       lowercase: true,
       trim: true,
+      default: "",
       index: true,
     },
     studentId: {
@@ -37,17 +37,28 @@ const orderSchema = new mongoose.Schema(
       trim: true,
       default: "",
     },
-    orderNumber: {
+    requestNumber: {
       type: String,
-      required: true,
       unique: true,
+      sparse: true,
+    },
+    serviceName: {
+      type: String,
+      required: [true, "Service name is required"],
+      trim: true,
+      minlength: [3, "Service name must be at least 3 characters"],
+      maxlength: [200, "Service name cannot exceed 200 characters"],
+    },
+    description: {
+      type: String,
+      required: [true, "Description is required"],
+      trim: true,
+      minlength: [10, "Description must be at least 10 characters"],
+      maxlength: [1000, "Description cannot exceed 1000 characters"],
     },
     services: {
-      type: [orderServiceItemSchema],
-      validate: {
-        validator: (arr) => Array.isArray(arr) && arr.length > 0,
-        message: "Order must include at least one service",
-      },
+      type: [serviceItemSchema],
+      default: [],
     },
     totalFee: {
       type: Number,
@@ -56,7 +67,7 @@ const orderSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["Pending", "In Review", "Approved", "Completed", "Rejected"],
+      enum: ["Pending", "In Review", "Approved", "Rejected", "Completed", "Cancelled"],
       default: "Pending",
     },
   },
@@ -65,6 +76,6 @@ const orderSchema = new mongoose.Schema(
   },
 );
 
-const Order = mongoose.model("Order", orderSchema);
+const ServiceRequest = mongoose.model("ServiceRequest", serviceRequestSchema);
 
-export default Order;
+export default ServiceRequest;

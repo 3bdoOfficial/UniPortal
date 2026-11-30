@@ -9,8 +9,8 @@ import errorHandler from "./middlewares/error.middleware.js";
 
 import authRoutes from "./routes/auth.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
-import orderRoutes from "./routes/order.routes.js";
 import reviewRoutes from "./routes/reviews.routes.js";
+import requestRoutes from "./routes/request.routes.js";
 
 const app = express();
 
@@ -35,8 +35,9 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
-app.use("/api/orders", orderRoutes);
 app.use("/api/reviews", reviewRoutes);
+app.use("/api/requests", requestRoutes);
+
 
 app.use(notFound);
 app.use(errorHandler);

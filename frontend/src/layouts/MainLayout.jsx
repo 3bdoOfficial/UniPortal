@@ -3,7 +3,7 @@ import Navbar from "../components/Navbar";
 
 export default function MainLayout({ children }) {
   const { pathname } = useLocation();
-  const isWidePage = pathname === "/cart" || pathname === "/orders";
+  const isWidePage = pathname === "/cart" || pathname.startsWith("/requests");
 
   return (
     <div

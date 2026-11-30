@@ -1,13 +1,12 @@
-
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { useAuth } from "../context/AuthCtx";
+import { useCart } from "../context/CartCtx";
 
 const NAVY = "#203B5B";
 const CREAM = "#F8F3EA";
 const FONT =
   "'Segoe UI', 'Inter', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif";
-
 
 const pillBase = {
   padding: "8px 20px",
@@ -20,7 +19,6 @@ const pillBase = {
   transition: "all 0.2s ease",
   fontFamily: FONT,
 };
-
 
 const variants = {
   soft: { backgroundColor: "#ffffff", color: NAVY, borderColor: NAVY },
@@ -39,7 +37,6 @@ const variants = {
   },
 };
 
-
 function PillLink({ to, variant = "soft", children }) {
   const [hover, setHover] = useState(false);
 
@@ -52,7 +49,6 @@ function PillLink({ to, variant = "soft", children }) {
       style={({ isActive }) => ({
         ...pillBase,
         ...variants[variant],
-        
         ...(variant === "soft" && isActive ? variants.softActive : {}),
         ...(hover ? variants[`${variant}Hover`] : {}),
       })}
@@ -61,7 +57,6 @@ function PillLink({ to, variant = "soft", children }) {
     </NavLink>
   );
 }
-
 
 function PillButton({ onClick, children }) {
   const [hover, setHover] = useState(false);
@@ -84,6 +79,14 @@ function PillButton({ onClick, children }) {
 
 export default function Navbar() {
   const { user, logoutUser } = useAuth();
+  const { cartCount } = useCart();
+
+  const profilePath =
+    user?.role === "admin"
+      ? "/admin/profile"
+      : user?.role === "staff"
+      ? "/staff/profile"
+      : "/profile";
 
   return (
     <header
@@ -110,22 +113,105 @@ export default function Navbar() {
         UniPortal
       </Link>
 
-      <nav style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+      <nav
+        style={{
+          display: "flex",
+          gap: "1.25rem",
+          alignItems: "center",
+          flexWrap: "wrap",
+        }}
+      >
         <PillLink to="/">Home</PillLink>
         <PillLink to="/reviews">Reviews</PillLink>
 
+        {(!user || user.role === "student") && (
+          <Link
+            to="/cart"
+            aria-label={`Service Cart (${cartCount} selected)`}
+            title="Selected Services Cart"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.4rem",
+              padding: "0.35rem 0.65rem",
+              borderRadius: "8px",
+              border: "1px solid #C6D6EC",
+              backgroundColor: "#F9F3EB",
+              color: "#1A3E6C",
+              textDecoration: "none",
+              fontWeight: "700",
+            }}
+          >
+            <svg
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="9" cy="21" r="1" />
+              <circle cx="20" cy="21" r="1" />
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+            </svg>
+            <span>Cart</span>
+            <span
+              style={{
+                minWidth: "20px",
+                height: "20px",
+                padding: "0 6px",
+                borderRadius: "999px",
+                backgroundColor: cartCount > 0 ? "#1A3E6C" : "#94a3b8",
+                color: "#ffffff",
+                fontSize: "0.75rem",
+                fontWeight: "700",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              {cartCount}
+            </span>
+          </Link>
+        )}
+
         {user ? (
           <>
-            <PillLink to="/profile" variant="soft">
+            <PillLink to={profilePath} variant="soft">
               Profile ({user.firstName})
             </PillLink>
+
+            {user.role === "student" && (
+              <PillLink to="/requests" variant="soft">
+                My Requests
+              </PillLink>
+            )}
+
+            {user.role === "admin" && (
+              <PillLink to="/admin/create-staff" variant="soft">
+                Create Staff
+              </PillLink>
+            )}
+
             <PillButton onClick={logoutUser}>Logout</PillButton>
           </>
         ) : (
           <>
             <PillLink to="/login" variant="soft">
-              Login
+              Student Login
             </PillLink>
+
+            <PillLink to="/staff/login" variant="soft">
+              Staff Login
+            </PillLink>
+
+            <PillLink to="/admin/login" variant="soft">
+              Admin Login
+            </PillLink>
+
             <PillLink to="/register" variant="filled">
               Register
             </PillLink>
