@@ -22,6 +22,14 @@ const errorHandler = (err, req, res, next) => {
     statusCode = 400;
   }
 
+  // 3. التقاط أخطاء رفع الملفات من Multer (مثل تجاوز الحجم المسموح) وإرجاع 400 Bad Request
+  if (err.name === "MulterError") {
+    statusCode = 400;
+    if (err.code === "LIMIT_FILE_SIZE") {
+      message = "Image size must not exceed 5 MB.";
+    }
+  }
+
   return res.status(statusCode).json({
     success: false,
     message,

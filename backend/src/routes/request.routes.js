@@ -1,3 +1,4 @@
+import { uploadRequestImage } from "../middlewares/upload.middleware.js";
 import express from "express";
 import {
   cancelRequest,
@@ -8,10 +9,11 @@ import {
 } from "../controllers/request.controller.js";
 import { protect } from "../middlewares/auth.middleware.js";
 
+
 const router = express.Router();
 
 // Submit a new service request (from Cart)
-router.post("/", protect, createRequest);
+router.post("/", protect, uploadRequestImage, createRequest);
 
 // Get all logged-in user's requests
 router.get("/", protect, getMyRequests);

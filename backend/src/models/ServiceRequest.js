@@ -60,6 +60,10 @@ const serviceRequestSchema = new mongoose.Schema(
       type: [serviceItemSchema],
       default: [],
     },
+    imageUrl: {
+  type: String,
+  default: "",
+},
     totalFee: {
       type: Number,
       default: 0,

@@ -9,6 +9,7 @@ import errorHandler from "./middlewares/error.middleware.js";
 import authRoutes from "./routes/auth.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import requestRoutes from "./routes/request.routes.js";
+import { uploadDir } from "./middlewares/upload.middleware.js";
 const app = express();
 
 // 1. ترويسات الحماية الأمنية
@@ -23,6 +24,16 @@ app.use(
 
 // 3. تحليل JSON Body القادم في الطلبات ووضعه في req.body
 app.use(express.json());
+
+// إتاحة ملفات الصور المرفوعة للعرض من الواجهة الأمامية
+app.use(
+  "/uploads",
+  express.static(uploadDir, {
+    setHeaders: (res) => {
+      res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    },
+  }),
+);
 
 // 4. طباعة سجل الطلبات في الـ Terminal أثناء التطوير
 if (NODE_ENV === "development") {

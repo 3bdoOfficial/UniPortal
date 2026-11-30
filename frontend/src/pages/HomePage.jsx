@@ -1,101 +1,163 @@
-import { useEffect, useState } from "react";
+
 import { Link } from "react-router-dom";
-import api from "../services/api";
+import "./HomePage.css";
 
 export default function HomePage() {
-  const [serverStatus, setServerStatus] = useState(
-    "Checking backend connection...",
-  );
+  const announcements = [
+    {
+      title: "Registration is Open",
+      description:
+        "Students can now register for the upcoming semester.",
+      date: "University Announcement",
+    },
+    {
+      title: "Exam Schedule",
+      description:
+        "Check the latest updates about examination schedules.",
+      date: "Academic Affairs",
+    },
+    {
+      title: "University Events",
+      description:
+        "Stay updated with the latest university events and activities.",
+      date: "Student Affairs",
+    },
+  ];
 
-  useEffect(() => {
-    api
-      .get("/health")
-      .then((res) => {
-        console.log("Backend Response:", res.data);
-        setServerStatus("Connected to Express & MongoDB Atlas (200 OK)");
-      })
-      .catch(() => {
-        setServerStatus(
-          "Backend connection failed - make sure server is running on port 5000",
-        );
-      });
-  }, []);
+  const services = [
+    {
+      icon: "📚",
+      title: "Academic Services",
+      description: "Access academic information and student services.",
+    },
+    {
+      icon: "🛠️",
+      title: "Maintenance",
+      description: "Submit maintenance requests and follow their status.",
+    },
+    {
+      icon: "📝",
+      title: "Student Requests",
+      description: "Create and manage your university requests.",
+    },
+    {
+      icon: "🛒",
+      title: "University Store",
+      description: "Explore available university products and services.",
+    },
+  ];
 
   return (
-    <section
-      style={{
-        backgroundColor: "#F9F3EB",
-        color: "#1A3E6C",
-        padding: "30px",
-        borderRadius: "12px",
-        minHeight: "300px",
-        border: "1px solid #C6D6EC",
-      }}
-    >
-      <h1 style={{ color: "#1A3E6C" }}>CS309 Full-Stack Project Starter</h1>
+    <div className="home-page">
 
-      <p
-        style={{
-          margin: "1rem 0",
-          fontWeight: "600",
-          color: "#3D6DA3",
-        }}
-      >
-        Status: {serverStatus}
-      </p>
+      {/* Welcome Section */}
+      <section className="welcome-section">
 
-      <p>
-        <Link
-          to="/register"
-          style={{
-            color: "#1A3E6C",
-            fontWeight: "600",
-            textDecoration: "none",
-          }}
-        >
-          Open Student Registration System →
-        </Link>
-      </p>
+        <div className="welcome-content">
+          <span className="welcome-label">WELCOME TO UNIPORTAL</span>
 
-      <div
-        style={{
-          display: "flex",
-          gap: "1rem",
-          flexWrap: "wrap",
-          marginTop: "1rem",
-        }}
-      >
-        <Link
-          to="/login"
-          style={{
-            color: "#3D6DA3",
-            fontWeight: "600",
-            textDecoration: "none",
-          }}
-        >
-          Student Login →
-        </Link>
-        <Link
-          to="/staff/login"
-          style={{
-            color: "#3D6DA3",
-            fontWeight: "600",
-            textDecoration: "none",
-          }}
-        >
-          Staff Login →
-        </Link>
-        <Link
-          to="/admin/login"
-          style={{
-            color: "#3D6DA3",
-            fontWeight: "600",
-            textDecoration: "none",
-          }}
-        >
-          Admin Login →
-        </Link>
-      </div>
-    </section>
+          <h1>
+            Your University,
+            <br />
+            Your Digital Campus
+          </h1>
+
+          <p>
+            Welcome to UniPortal! Your central place to access
+            university services, announcements, and student requests.
+          </p>
+
+          <Link to="/cart" className="explore-button">
+            Explore Services
+          </Link>
+        </div>
+
+        <div className="welcome-image">
+          <img
+            src="/images/university.jpg"
+            alt="University Building"
+          />
+        </div>
+
+      </section>
+
+      {/* Announcements Section */}
+      <section className="home-section">
+
+        <div className="section-heading">
+          <div>
+            <span className="section-label">STAY UPDATED</span>
+            <h2>Latest Announcements</h2>
+          </div>
+        </div>
+
+        <div className="announcements-grid">
+
+          {announcements.map((item, index) => (
+            <div className="announcement-card" key={index}>
+
+              <div className="announcement-icon">📢</div>
+
+              <span className="announcement-date">
+                {item.date}
+              </span>
+
+              <h3>{item.title}</h3>
+
+              <p>{item.description}</p>
+
+            </div>
+          ))}
+
+        </div>
+
+      </section>
+
+      {/* Popular Services Section */}
+      <section className="home-section" id="services">
+
+        <div className="section-heading">
+          <div>
+            <span className="section-label">WHAT YOU NEED</span>
+            <h2>Popular Services</h2>
+          </div>
+
+          <Link to="/cart" className="view-all">
+            View All Services →
+          </Link>
+        </div>
+
+        <div className="services-grid">
+
+          {services.map((service, index) => (
+            <div className="service-card" key={index}>
+
+              <div className="service-icon">
+                {service.icon}
+              </div>
+
+              <h3>{service.title}</h3>
+
+              <p>{service.description}</p>
+
+              <Link to="/cart" className="service-link">
+                Explore Service →
+              </Link>
+
+            </div>
+          ))}
+
+        </div>
+
+      </section>
+
+      {/* Footer */}
+      <footer className="home-footer">
+        <h3>UniPortal</h3>
+        <p>Your University Services in One Place.</p>
+        <span>© 2026 UniPortal. All Rights Reserved.</span>
+      </footer>
+
+    </div>
   );
 }
