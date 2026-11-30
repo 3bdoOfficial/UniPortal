@@ -8,6 +8,7 @@ import StaffLoginPage from "./pages/StaffLoginPage";
 import AdminLoginPage from "./pages/AdminLoginPage";
 import CreateStaffPage from "./pages/CreateStaffPage";
 import ProfilePage from "./pages/ProfilePage";
+import ReviewsPage from "./pages/ReviewsPage";
 import CartPage from "./pages/CartPage";
 import RequestsPage from "./pages/RequestsPage";
 import RequestDetailsPage from "./pages/RequestDetailsPage";
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="/staff/login" element={<StaffLoginPage />} />
         <Route path="/admin/login" element={<AdminLoginPage />} />
         <Route path="/cart" element={<CartPage />} />
+        
         <Route
           path="/profile"
           element={
@@ -31,6 +33,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        
         <Route
           path="/requests"
           element={
@@ -39,6 +42,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        
         <Route
           path="/requests/:id"
           element={
@@ -47,6 +51,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        
         <Route
           path="/staff/profile"
           element={
@@ -55,6 +60,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        
         <Route
           path="/admin/profile"
           element={
@@ -63,6 +69,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        
         <Route
           path="/admin/create-staff"
           element={
@@ -71,6 +78,8 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        
+        <Route path="/reviews" element={<ReviewsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </MainLayout>
