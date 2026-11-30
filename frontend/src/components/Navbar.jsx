@@ -110,19 +110,15 @@ export default function Navbar() {
 
         {user ? (
           <>
-            {user.role === "student" && (
-              <Link to="/orders" style={linkStyle}>
-                Orders
-              </Link>
-            )}
-
             <Link to={profilePath} style={linkStyle}>
               Profile ({user.firstName})
             </Link>
 
-            <Link to="/requests" style={linkStyle}>
-              My Requests
-            </Link>
+            {user.role === "student" && (
+              <Link to="/requests" style={linkStyle}>
+                My Requests
+              </Link>
+            )}
 
             {user.role === "admin" && (
               <Link to="/admin/create-staff" style={linkStyle}>

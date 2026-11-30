@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getServiceId, useCart } from "../context/CartCtx";
 import { useAuth } from "../context/AuthCtx";
-import { orderService } from "../services/orderService";
+import { requestService } from "../services/requestService";
 
 // Sample services used only for quick testing until the Services page is merged
 const SAMPLE_SERVICES = [
@@ -58,12 +58,12 @@ export default function CartPage() {
     setSubmitError("");
 
     try {
-      const response = await orderService.createOrder(cartItems);
+      const response = await requestService.createRequest(cartItems);
       clearCart();
-      navigate("/orders", {
+      navigate("/requests", {
         state: {
           justSubmitted: true,
-          orderNumber: response?.order?.orderNumber,
+          requestNumber: response?.data?.requestNumber,
         },
       });
     } catch (err) {
@@ -108,8 +108,8 @@ export default function CartPage() {
             </Link>
 
             {user && (
-              <Link to="/orders" style={styles.secondaryBtn}>
-                View My Orders
+              <Link to="/requests" style={styles.secondaryBtn}>
+                View My Requests
               </Link>
             )}
 

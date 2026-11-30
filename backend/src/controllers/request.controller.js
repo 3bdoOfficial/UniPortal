@@ -1,8 +1,127 @@
-
-
+import mongoose from "mongoose";
 import ServiceRequest from "../models/ServiceRequest.js";
 
-// 1. Get all requests belonging to the logged-in user
+const buildRequestNumber = () => {
+  const timePart = Date.now().toString().slice(-6);
+  const randPart = Math.floor(100 + Math.random() * 900);
+  return `UNI-${timePart}-${randPart}`;
+};
+
+const findOwnedRequest = async (id, userId) => {
+  if (!mongoose.Types.ObjectId.isValid(id)) return null;
+  return ServiceRequest.findOne({ _id: id, user: userId });
+};
+
+// POST /api/requests - Submit selected services from Cart (or single request)
+export const createRequest = async (req, res, next) => {
+  try {
+    const { services, serviceName, description } = req.body;
+
+    // Support submitting an array of services from Cart
+    if (Array.isArray(services) && services.length > 0) {
+      const seenIds = new Set();
+      const normalizedServices = [];
+
+      for (const item of services) {
+        const serviceId = String(
+          item?._id || item?.id || item?.serviceId || "",
+        ).trim();
+        const title = String(item?.title || item?.name || "").trim();
+
+        if (!serviceId || !title) {
+          return res.status(400).json({
+            success: false,
+            message: "Each selected service must include an id and a title.",
+          });
+        }
+
+        if (seenIds.has(serviceId)) continue;
+        seenIds.add(serviceId);
+
+        const fee = Math.max(0, Number(item?.fee ?? item?.price) || 0);
+
+        normalizedServices.push({
+          serviceId,
+          title,
+          category: String(item?.category || "").trim(),
+          description: String(item?.description || "").trim(),
+          processingTime: String(item?.processingTime || "").trim(),
+          fee,
+        });
+      }
+
+      const totalFee = normalizedServices.reduce((sum, s) => sum + s.fee, 0);
+
+      const generatedServiceName =
+        serviceName?.trim() ||
+        (normalizedServices.length === 1
+          ? normalizedServices[0].title
+          : `${normalizedServices[0].title} (+${normalizedServices.length - 1} more)`);
+
+      const titlesList = normalizedServices.map((s) => s.title).join(", ");
+      const generatedDescription =
+        description?.trim() && description.trim().length >= 10
+          ? description.trim()
+          : `Requested services: ${titlesList}`;
+
+      const created = await ServiceRequest.create({
+        user: req.user._id,
+        userEmail: req.user.email || "",
+        studentId: req.user.studentId || "",
+        studentName: `${req.user.firstName || ""} ${req.user.lastName || ""}`.trim(),
+        requestNumber: buildRequestNumber(),
+        serviceName: generatedServiceName.slice(0, 200),
+        description: generatedDescription.slice(0, 1000),
+        services: normalizedServices,
+        totalFee,
+        status: "Pending",
+      });
+
+      return res.status(201).json({
+        success: true,
+        message: "Request submitted successfully",
+        data: created,
+      });
+    }
+
+    // Fallback: direct creation with serviceName + description
+    if (!serviceName?.trim() || !description?.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select at least one service before submitting.",
+      });
+    }
+
+    const created = await ServiceRequest.create({
+      user: req.user._id,
+      userEmail: req.user.email || "",
+      studentId: req.user.studentId || "",
+      studentName: `${req.user.firstName || ""} ${req.user.lastName || ""}`.trim(),
+      requestNumber: buildRequestNumber(),
+      serviceName: serviceName.trim(),
+      description: description.trim(),
+      services: [],
+      totalFee: 0,
+      status: "Pending",
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Request submitted successfully",
+      data: created,
+    });
+  } catch (error) {
+    if (error.name === "ValidationError") {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+    next(error);
+  }
+};
+
+// GET /api/requests - Get all requests belonging to the logged-in user
 export const getMyRequests = async (req, res, next) => {
   try {
     const requests = await ServiceRequest.find({
@@ -19,13 +138,10 @@ export const getMyRequests = async (req, res, next) => {
   }
 };
 
-// 2. Get one request by ID
+// GET /api/requests/:id - Get one request by ID
 export const getRequestById = async (req, res, next) => {
   try {
-    const request = await ServiceRequest.findOne({
-      _id: req.params.id,
-      user: req.user._id,
-    });
+    const request = await findOwnedRequest(req.params.id, req.user._id);
 
     if (!request) {
       return res.status(404).json({
@@ -43,30 +159,23 @@ export const getRequestById = async (req, res, next) => {
   }
 };
 
-// 3. Update an existing request
+// PUT /api/requests/:id - Update an existing request (Pending only)
 export const updateRequest = async (req, res, next) => {
   try {
     const { serviceName, description } = req.body;
 
-    // Validate that at least one field is provided
-    if (
-      serviceName === undefined &&
-      description === undefined
-    ) {
+    if (serviceName === undefined && description === undefined) {
       return res.status(400).json({
         success: false,
         message: "Please provide at least one field to update",
       });
     }
 
-    // Validate field types and empty values
     if (
       (serviceName !== undefined &&
-        (typeof serviceName !== "string" ||
-          serviceName.trim() === "")) ||
+        (typeof serviceName !== "string" || serviceName.trim() === "")) ||
       (description !== undefined &&
-        (typeof description !== "string" ||
-          description.trim() === ""))
+        (typeof description !== "string" || description.trim() === ""))
     ) {
       return res.status(400).json({
         success: false,
@@ -74,10 +183,7 @@ export const updateRequest = async (req, res, next) => {
       });
     }
 
-    const request = await ServiceRequest.findOne({
-      _id: req.params.id,
-      user: req.user._id,
-    });
+    const request = await findOwnedRequest(req.params.id, req.user._id);
 
     if (!request) {
       return res.status(404).json({
@@ -86,7 +192,6 @@ export const updateRequest = async (req, res, next) => {
       });
     }
 
-    // Only pending requests can be updated
     if (request.status !== "Pending") {
       return res.status(400).json({
         success: false,
@@ -117,6 +222,38 @@ export const updateRequest = async (req, res, next) => {
       });
     }
 
+    next(error);
+  }
+};
+
+// PATCH /api/requests/:id/cancel - Cancel a pending request
+export const cancelRequest = async (req, res, next) => {
+  try {
+    const request = await findOwnedRequest(req.params.id, req.user._id);
+
+    if (!request) {
+      return res.status(404).json({
+        success: false,
+        message: "Request not found",
+      });
+    }
+
+    if (request.status !== "Pending") {
+      return res.status(400).json({
+        success: false,
+        message: "Only pending requests can be cancelled",
+      });
+    }
+
+    request.status = "Cancelled";
+    await request.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Request cancelled successfully",
+      data: request,
+    });
+  } catch (error) {
     next(error);
   }
 };

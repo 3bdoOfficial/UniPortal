@@ -1,6 +1,12 @@
 import api from "./api";
 
 export const requestService = {
+  // Submit selected services from Cart
+  createRequest: async (services) => {
+    const response = await api.post("/requests", { services });
+    return response.data;
+  },
+
   // Get all requests of the logged-in user
   getMyRequests: async () => {
     const response = await api.get("/requests");
@@ -16,6 +22,12 @@ export const requestService = {
   // Update an existing request
   updateRequest: async (id, requestData) => {
     const response = await api.put(`/requests/${id}`, requestData);
+    return response.data;
+  },
+
+  // Cancel a pending request
+  cancelRequest: async (id) => {
+    const response = await api.patch(`/requests/${id}/cancel`);
     return response.data;
   },
 };
