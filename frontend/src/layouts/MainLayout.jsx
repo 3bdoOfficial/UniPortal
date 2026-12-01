@@ -1,9 +1,9 @@
+
 import { useLocation } from "react-router-dom";
 import Navbar from "../components/Navbar";
 
 export default function MainLayout({ children }) {
   const { pathname } = useLocation();
-  const isWidePage = pathname === "/cart" || pathname.startsWith("/requests");
 
   return (
     <div
@@ -14,11 +14,14 @@ export default function MainLayout({ children }) {
       }}
     >
       <Navbar />
+
       <main
         style={{
-          maxWidth: isWidePage ? "1100px" : "860px",
+          width: "100%",
+          maxWidth: "1600px",
+          boxSizing: "border-box",
           margin: "0 auto",
-          padding: "2rem 1.25rem",
+          padding: "2rem clamp(1rem, 3vw, 3rem)",
         }}
       >
         {children}
