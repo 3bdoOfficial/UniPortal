@@ -1,23 +1,92 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, NavLink } from "react-router-dom";
 import { useAuth } from "../context/AuthCtx";
 import { useCart } from "../context/CartCtx";
+
+const NAVY = "#203B5B";
+const CREAM = "#F8F3EA";
+const FONT =
+  "'Segoe UI', 'Inter', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif";
+
+const pillBase = {
+  padding: "8px 20px",
+  borderRadius: "999px",
+  fontWeight: "600",
+  fontSize: "0.95rem",
+  textDecoration: "none",
+  border: "1.5px solid transparent",
+  cursor: "pointer",
+  transition: "all 0.2s ease",
+  fontFamily: FONT,
+};
+
+const variants = {
+  soft: { backgroundColor: "#ffffff", color: NAVY, borderColor: NAVY },
+  softHover: { backgroundColor: CREAM },
+  softActive: { backgroundColor: CREAM },
+  filled: {
+    backgroundColor: NAVY,
+    color: "#ffffff",
+    borderColor: NAVY,
+    boxShadow: "0 4px 12px rgba(32, 59, 91, 0.25)",
+  },
+  filledHover: {
+    backgroundColor: "#2B4C73",
+    borderColor: "#2B4C73",
+    boxShadow: "0 6px 16px rgba(32, 59, 91, 0.35)",
+  },
+};
+
+function PillLink({ to, variant = "soft", children }) {
+  const [hover, setHover] = useState(false);
+
+  return (
+    <NavLink
+      to={to}
+      end
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      style={({ isActive }) => ({
+        ...pillBase,
+        ...variants[variant],
+        ...(variant === "soft" && isActive ? variants.softActive : {}),
+        ...(hover ? variants[`${variant}Hover`] : {}),
+      })}
+    >
+      {children}
+    </NavLink>
+  );
+}
+
+function PillButton({ onClick, children }) {
+  const [hover, setHover] = useState(false);
+
+  return (
+    <button
+      onClick={onClick}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      style={{
+        ...pillBase,
+        ...variants.filled,
+        ...(hover ? variants.filledHover : {}),
+      }}
+    >
+      {children}
+    </button>
+  );
+}
 
 export default function Navbar() {
   const { user, logoutUser } = useAuth();
   const { cartCount } = useCart();
 
-  const linkStyle = {
-    color: "#1A3E6C",
-    textDecoration: "none",
-    fontWeight: "700",
-  };
-
   const profilePath =
     user?.role === "admin"
       ? "/admin/profile"
       : user?.role === "staff"
-        ? "/staff/profile"
-        : "/profile";
+      ? "/staff/profile"
+      : "/profile";
 
   return (
     <header
@@ -25,18 +94,20 @@ export default function Navbar() {
         display: "flex",
         justifyContent: "space-between",
         alignItems: "center",
-        padding: "1rem 2rem",
-        borderBottom: "1px solid #C6D6EC",
+        padding: "14px 32px",
+        borderBottom: "1px solid #E4E7EC",
         backgroundColor: "#ffffff",
+        boxShadow: "0 2px 12px rgba(32, 59, 91, 0.08)",
       }}
     >
       <Link
         to="/"
         style={{
           fontWeight: "800",
-          fontSize: "1.2rem",
-          color: "#1A3E6C",
+          fontSize: "1.3rem",
+          color: NAVY,
           textDecoration: "none",
+          fontFamily: FONT,
         }}
       >
         UniPortal
@@ -50,9 +121,8 @@ export default function Navbar() {
           flexWrap: "wrap",
         }}
       >
-        <Link to="/" style={linkStyle}>
-          Home
-        </Link>
+        <PillLink to="/">Home</PillLink>
+        <PillLink to="/reviews">Reviews</PillLink>
 
         {(!user || user.role === "student") && (
           <Link
@@ -110,54 +180,41 @@ export default function Navbar() {
 
         {user ? (
           <>
-            <Link to={profilePath} style={linkStyle}>
+            <PillLink to={profilePath} variant="soft">
               Profile ({user.firstName})
-            </Link>
+            </PillLink>
 
             {user.role === "student" && (
-              <Link to="/requests" style={linkStyle}>
+              <PillLink to="/requests" variant="soft">
                 My Requests
-              </Link>
+              </PillLink>
             )}
 
             {user.role === "admin" && (
-              <Link to="/admin/create-staff" style={linkStyle}>
+              <PillLink to="/admin/create-staff" variant="soft">
                 Create Staff
-              </Link>
+              </PillLink>
             )}
 
-            <button
-              onClick={logoutUser}
-              style={{
-                padding: "0.35rem 0.75rem",
-                backgroundColor: "#1A3E6C",
-                color: "#ffffff",
-                border: "none",
-                borderRadius: "6px",
-                cursor: "pointer",
-                fontWeight: "600",
-              }}
-            >
-              Logout
-            </button>
+            <PillButton onClick={logoutUser}>Logout</PillButton>
           </>
         ) : (
           <>
-            <Link to="/login" style={linkStyle}>
+            <PillLink to="/login" variant="soft">
               Student Login
-            </Link>
+            </PillLink>
 
-            <Link to="/staff/login" style={linkStyle}>
+            <PillLink to="/staff/login" variant="soft">
               Staff Login
-            </Link>
+            </PillLink>
 
-            <Link to="/admin/login" style={linkStyle}>
+            <PillLink to="/admin/login" variant="soft">
               Admin Login
-            </Link>
+            </PillLink>
 
-            <Link to="/register" style={linkStyle}>
+            <PillLink to="/register" variant="filled">
               Register
-            </Link>
+            </PillLink>
           </>
         )}
       </nav>
