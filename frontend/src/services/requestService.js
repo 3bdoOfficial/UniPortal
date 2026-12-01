@@ -1,24 +1,25 @@
+
 import api from "./api";
 
 export const requestService = {
   // Submit selected services from Cart
- createRequest: async (services, image) => {
-  const formData = new FormData();
+  createRequest: async (services, image) => {
+    const formData = new FormData();
 
-  formData.append("services", JSON.stringify(services));
+    formData.append("services", JSON.stringify(services));
 
-  if (image) {
-    formData.append("image", image);
-  }
+    if (image) {
+      formData.append("image", image);
+    }
 
-  const response = await api.post("/requests", formData, {
-    headers: {
-      "Content-Type": undefined,
-    },
-  });
+    const response = await api.post("/requests", formData, {
+      headers: {
+        "Content-Type": undefined,
+      },
+    });
 
-  return response.data;
-},
+    return response.data;
+  },
 
   // Get all requests of the logged-in user
   getMyRequests: async () => {
@@ -41,6 +42,12 @@ export const requestService = {
   // Cancel a pending request
   cancelRequest: async (id) => {
     const response = await api.patch(`/requests/${id}/cancel`);
+    return response.data;
+  },
+
+  // Delete a pending request
+  deleteRequest: async (id) => {
+    const response = await api.delete(`/requests/${id}`);
     return response.data;
   },
 };
