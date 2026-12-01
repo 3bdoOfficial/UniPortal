@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { authService } from "../services/authService";
 import { useAuth } from "../context/AuthCtx";
+import AuthSplitShell from "../components/AuthSplitShell";
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -94,9 +95,16 @@ export default function RegisterPage() {
         return validateLettersField(val, "Department", 100, true);
 
       case "academicYear": {
-        const validYears = ["First Year", "Second Year", "Third Year", "Fourth Year"];
+        const validYears = [
+          "First Year",
+          "Second Year",
+          "Third Year",
+          "Fourth Year",
+        ];
         if (!val) return "Academic year is required.";
-        if (!validYears.includes(val)) return "Please select a valid academic year.";
+        if (!validYears.includes(val)) {
+          return "Please select a valid academic year.";
+        }
         return "";
       }
 
@@ -155,7 +163,11 @@ export default function RegisterPage() {
     if (name === "password" && touched.confirmPassword) {
       setErrors((prev) => ({
         ...prev,
-        confirmPassword: validateField("confirmPassword", formData.confirmPassword, updatedForm),
+        confirmPassword: validateField(
+          "confirmPassword",
+          formData.confirmPassword,
+          updatedForm,
+        ),
       }));
     }
 
@@ -218,7 +230,6 @@ export default function RegisterPage() {
 
       setSuccessMessage("Account created successfully! Redirecting...");
 
-      // If backend returns a token & user immediately, log them in
       if (response?.token && response?.user && loginUser) {
         loginUser(response.token, response.user);
         setTimeout(() => {
@@ -241,16 +252,15 @@ export default function RegisterPage() {
       }
 
       if (!err.response) {
-        // Backend is offline / not running yet
         setServerError(
-          "All validations passed! (Note: Backend server is currently offline, API call is ready for when the server is connected)."
+          "All validations passed! (Note: Backend server is currently offline, API call is ready for when the server is connected).",
         );
       } else {
         setServerError(
           responseData?.message ||
             responseData?.error ||
             err.message ||
-            "Failed to create account. Please check your network or try again."
+            "Failed to create account. Please check your network or try again.",
         );
       }
     } finally {
@@ -258,14 +268,24 @@ export default function RegisterPage() {
     }
   };
 
-  return (
-    <div style={styles.container}>
-      <div style={styles.card}>
-        <div style={styles.header}>
-          <h2 style={styles.title}>Student Registration</h2>
-        </div>
+  const fieldClass = (name) =>
+    `uni-auth-input uni-auth-input--compact${
+      touched[name] && errors[name] ? " uni-auth-input--error" : ""
+    }`;
 
-        {/* Global Server Error / Status Alert */}
+  return (
+    <AuthSplitShell
+      cardMaxWidth="1060px"
+      leftFlex="1 1 42%"
+      rightFlex="1 1 58%"
+      rightPadding="2rem 2.25rem 1.35rem 1.65rem"
+    >
+      <div style={styles.formContainer}>
+        <h1 style={styles.title}>Create Account</h1>
+        <p style={styles.subtitle}>
+          Register your student profile to access campus services.
+        </p>
+
         {serverError && (
           <div
             style={{
@@ -276,25 +296,26 @@ export default function RegisterPage() {
             }}
             role="alert"
           >
-            <span style={{ fontWeight: "700" }}>
-              {serverError.includes("All validations passed") ? "ℹ️ Info: " : "⚠️ Error: "}
-            </span>
+            <strong>
+              {serverError.includes("All validations passed")
+                ? "ℹ️ Info: "
+                : "⚠️ Error: "}
+            </strong>
             {serverError}
           </div>
         )}
 
-        {/* Success Alert */}
         {successMessage && (
           <div style={styles.alertSuccess} role="alert">
-            <span style={{ fontWeight: "700" }}>✓ Success: </span>
+            <strong>✓ Success: </strong>
             {successMessage}
           </div>
         )}
 
         <form onSubmit={handleSubmit} noValidate style={styles.form}>
-          {/* First Name & Last Name */}
-          <div style={styles.row}>
-            <div style={styles.col}>
+          {/* Row 1: First Name & Last Name */}
+          <div className="uni-reg-grid">
+            <div>
               <label htmlFor="firstName" style={styles.label}>
                 First Name <span style={styles.required}>*</span>
               </label>
@@ -305,11 +326,8 @@ export default function RegisterPage() {
                 value={formData.firstName}
                 onChange={handleChange}
                 onBlur={handleBlur}
-                placeholder=""
-                style={{
-                  ...styles.input,
-                  ...(touched.firstName && errors.firstName ? styles.inputError : {}),
-                }}
+                placeholder="First name"
+                className={fieldClass("firstName")}
                 disabled={loading}
               />
               {touched.firstName && errors.firstName && (
@@ -317,7 +335,7 @@ export default function RegisterPage() {
               )}
             </div>
 
-            <div style={styles.col}>
+            <div>
               <label htmlFor="lastName" style={styles.label}>
                 Last Name <span style={styles.required}>*</span>
               </label>
@@ -328,11 +346,8 @@ export default function RegisterPage() {
                 value={formData.lastName}
                 onChange={handleChange}
                 onBlur={handleBlur}
-                placeholder=""
-                style={{
-                  ...styles.input,
-                  ...(touched.lastName && errors.lastName ? styles.inputError : {}),
-                }}
+                placeholder="Last name"
+                className={fieldClass("lastName")}
                 disabled={loading}
               />
               {touched.lastName && errors.lastName && (
@@ -341,89 +356,107 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          {/* Student ID */}
-          <div style={styles.formGroup}>
-            <label htmlFor="studentId" style={styles.label}>
-              Student ID <span style={styles.required}>*</span>
-            </label>
-            <input
-              id="studentId"
-              name="studentId"
-              type="text"
-              inputMode="numeric"
-              maxLength={7}
-              value={formData.studentId}
-              onChange={handleChange}
-              onBlur={handleBlur}
-              placeholder="e.g. 2427257"
-              style={{
-                ...styles.input,
-                ...(touched.studentId && errors.studentId ? styles.inputError : {}),
-              }}
-              disabled={loading}
-            />
-            {touched.studentId && errors.studentId ? (
-              <span style={styles.errorText}>{errors.studentId}</span>
-            ) : (
-              <span style={styles.helperText}>
-                Must be exactly 7 digits ({formData.studentId.length}/7).
-              </span>
-            )}
+          {/* Row 2: Student ID & Phone */}
+          <div className="uni-reg-grid">
+            <div>
+              <label htmlFor="studentId" style={styles.label}>
+                Student ID <span style={styles.required}>*</span>
+              </label>
+              <input
+                id="studentId"
+                name="studentId"
+                type="text"
+                inputMode="numeric"
+                maxLength={7}
+                value={formData.studentId}
+                onChange={handleChange}
+                onBlur={handleBlur}
+                placeholder="e.g. 2427257"
+                className={fieldClass("studentId")}
+                disabled={loading}
+              />
+              {touched.studentId && errors.studentId ? (
+                <span style={styles.errorText}>{errors.studentId}</span>
+              ) : (
+                <span style={styles.helperText}>
+                  7 digits ({formData.studentId.length}/7)
+                </span>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="phone" style={styles.label}>
+                Phone Number <span style={styles.required}>*</span>
+              </label>
+              <input
+                id="phone"
+                name="phone"
+                type="tel"
+                value={formData.phone}
+                onChange={handleChange}
+                onBlur={handleBlur}
+                placeholder="e.g. +20 100 123 4567"
+                autoComplete="tel"
+                className={fieldClass("phone")}
+                disabled={loading}
+              />
+              {touched.phone && errors.phone && (
+                <span style={styles.errorText}>{errors.phone}</span>
+              )}
+            </div>
           </div>
 
-          {/* Email */}
-          <div style={styles.formGroup}>
-            <label htmlFor="email" style={styles.label}>
-              Email <span style={styles.required}>*</span>
-            </label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              value={formData.email}
-              onChange={handleChange}
-              onBlur={handleBlur}
-              placeholder="e.g. username@domain.com"
-              autoComplete="email"
-              style={{
-                ...styles.input,
-                ...(touched.email && errors.email ? styles.inputError : {}),
-              }}
-              disabled={loading}
-            />
-            {touched.email && errors.email && (
-              <span style={styles.errorText}>{errors.email}</span>
-            )}
+          {/* Row 3: University Email & Academic Year */}
+          <div className="uni-reg-grid">
+            <div>
+              <label htmlFor="email" style={styles.label}>
+                University Email <span style={styles.required}>*</span>
+              </label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                value={formData.email}
+                onChange={handleChange}
+                onBlur={handleBlur}
+                placeholder="student@uni.edu"
+                autoComplete="email"
+                className={fieldClass("email")}
+                disabled={loading}
+              />
+              {touched.email && errors.email && (
+                <span style={styles.errorText}>{errors.email}</span>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="academicYear" style={styles.label}>
+                Academic Year <span style={styles.required}>*</span>
+              </label>
+              <select
+                id="academicYear"
+                name="academicYear"
+                value={formData.academicYear}
+                onChange={handleChange}
+                onBlur={handleBlur}
+                className={fieldClass("academicYear")}
+                disabled={loading}
+              >
+                <option value="">Select Year</option>
+                <option value="First Year">First Year</option>
+                <option value="Second Year">Second Year</option>
+                <option value="Third Year">Third Year</option>
+                <option value="Fourth Year">Fourth Year</option>
+              </select>
+              {touched.academicYear && errors.academicYear && (
+                <span style={styles.errorText}>{errors.academicYear}</span>
+              )}
+            </div>
           </div>
 
-          {/* Phone Number */}
-          <div style={styles.formGroup}>
-            <label htmlFor="phone" style={styles.label}>
-              Phone Number <span style={styles.required}>*</span>
-            </label>
-            <input
-              id="phone"
-              name="phone"
-              type="tel"
-              value={formData.phone}
-              onChange={handleChange}
-              onBlur={handleBlur}
-              placeholder="e.g. +20 100 123 4567"
-              autoComplete="tel"
-              style={{
-                ...styles.input,
-                ...(touched.phone && errors.phone ? styles.inputError : {}),
-              }}
-              disabled={loading}
-            />
-            {touched.phone && errors.phone && (
-              <span style={styles.errorText}>{errors.phone}</span>
-            )}
-          </div>
-
-          {/* Faculty & Department */}
-          <div style={styles.row}>
-            <div style={styles.col}>
+          {/* Row 4: Faculty & Department */}
+          <div className="uni-reg-grid">
+            <div>
               <label htmlFor="faculty" style={styles.label}>
                 Faculty <span style={styles.required}>*</span>
               </label>
@@ -435,10 +468,7 @@ export default function RegisterPage() {
                 onChange={handleChange}
                 onBlur={handleBlur}
                 placeholder="e.g. Computer Science"
-                style={{
-                  ...styles.input,
-                  ...(touched.faculty && errors.faculty ? styles.inputError : {}),
-                }}
+                className={fieldClass("faculty")}
                 disabled={loading}
               />
               {touched.faculty && errors.faculty && (
@@ -446,7 +476,7 @@ export default function RegisterPage() {
               )}
             </div>
 
-            <div style={styles.col}>
+            <div>
               <label htmlFor="department" style={styles.label}>
                 Department <span style={styles.required}>*</span>
               </label>
@@ -458,10 +488,7 @@ export default function RegisterPage() {
                 onChange={handleChange}
                 onBlur={handleBlur}
                 placeholder="e.g. Software Engineering"
-                style={{
-                  ...styles.input,
-                  ...(touched.department && errors.department ? styles.inputError : {}),
-                }}
+                className={fieldClass("department")}
                 disabled={loading}
               />
               {touched.department && errors.department && (
@@ -470,318 +497,184 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          {/* Academic Year */}
-          <div style={styles.formGroup}>
-            <label htmlFor="academicYear" style={styles.label}>
-              Academic Year <span style={styles.required}>*</span>
-            </label>
-            <select
-              id="academicYear"
-              name="academicYear"
-              value={formData.academicYear}
-              onChange={handleChange}
-              onBlur={handleBlur}
-              style={{
-                ...styles.input,
-                ...(touched.academicYear && errors.academicYear ? styles.inputError : {}),
-              }}
-              disabled={loading}
-            >
-              <option value="">Select Academic Year</option>
-              <option value="First Year">First Year</option>
-              <option value="Second Year">Second Year</option>
-              <option value="Third Year">Third Year</option>
-              <option value="Fourth Year">Fourth Year</option>
-            </select>
-            {touched.academicYear && errors.academicYear && (
-              <span style={styles.errorText}>{errors.academicYear}</span>
-            )}
-          </div>
-
-          {/* Password */}
-          <div style={styles.formGroup}>
-            <label htmlFor="password" style={styles.label}>
-              Password <span style={styles.required}>*</span>
-            </label>
-            <div style={styles.passwordWrapper}>
-              <input
-                id="password"
-                name="password"
-                type={showPassword ? "text" : "password"}
-                value={formData.password}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                placeholder="At least 8 characters"
-                autoComplete="new-password"
-                style={{
-                  ...styles.input,
-                  paddingRight: "70px",
-                  ...(touched.password && errors.password ? styles.inputError : {}),
-                }}
-                disabled={loading}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                style={styles.toggleBtn}
-                tabIndex="-1"
-              >
-                {showPassword ? "Hide" : "Show"}
-              </button>
+          {/* Row 5: Password & Confirm Password */}
+          <div className="uni-reg-grid">
+            <div>
+              <label htmlFor="password" style={styles.label}>
+                Password <span style={styles.required}>*</span>
+              </label>
+              <div style={styles.passwordWrap}>
+                <input
+                  id="password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  value={formData.password}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  placeholder="Min 8 chars (letter + num)"
+                  autoComplete="new-password"
+                  className={fieldClass("password")}
+                  style={{ paddingRight: "3.4rem" }}
+                  disabled={loading}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  style={styles.eyeBtn}
+                  tabIndex="-1"
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+              {touched.password && errors.password && (
+                <span style={styles.errorText}>{errors.password}</span>
+              )}
             </div>
-            {touched.password && errors.password ? (
-              <span style={styles.errorText}>{errors.password}</span>
-            ) : (
-              <span style={styles.helperText}>
-                Must be at least 8 characters with at least one letter and one number.
-              </span>
-            )}
-          </div>
 
-          {/* Confirm Password */}
-          <div style={styles.formGroup}>
-            <label htmlFor="confirmPassword" style={styles.label}>
-              Confirm Password <span style={styles.required}>*</span>
-            </label>
-            <div style={styles.passwordWrapper}>
-              <input
-                id="confirmPassword"
-                name="confirmPassword"
-                type={showConfirmPassword ? "text" : "password"}
-                value={formData.confirmPassword}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                placeholder="Re-enter your password"
-                autoComplete="new-password"
-                style={{
-                  ...styles.input,
-                  paddingRight: "70px",
-                  ...(touched.confirmPassword && errors.confirmPassword ? styles.inputError : {}),
-                }}
-                disabled={loading}
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirmPassword((prev) => !prev)}
-                style={styles.toggleBtn}
-                tabIndex="-1"
-              >
-                {showConfirmPassword ? "Hide" : "Show"}
-              </button>
+            <div>
+              <label htmlFor="confirmPassword" style={styles.label}>
+                Confirm Password <span style={styles.required}>*</span>
+              </label>
+              <div style={styles.passwordWrap}>
+                <input
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  type={showConfirmPassword ? "text" : "password"}
+                  value={formData.confirmPassword}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  placeholder="Re-enter password"
+                  autoComplete="new-password"
+                  className={fieldClass("confirmPassword")}
+                  style={{ paddingRight: "3.4rem" }}
+                  disabled={loading}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  style={styles.eyeBtn}
+                  tabIndex="-1"
+                >
+                  {showConfirmPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+              {touched.confirmPassword && errors.confirmPassword && (
+                <span style={styles.errorText}>{errors.confirmPassword}</span>
+              )}
             </div>
-            {touched.confirmPassword && errors.confirmPassword && (
-              <span style={styles.errorText}>{errors.confirmPassword}</span>
-            )}
           </div>
 
-          {/* Submit Button */}
           <button
             type="submit"
             disabled={loading}
-            style={{
-              ...styles.submitBtn,
-              ...(loading ? styles.submitBtnDisabled : {}),
-            }}
+            className="uni-auth-submit"
+            style={{ marginTop: "0.3rem" }}
           >
             {loading ? "Creating Account..." : "Register"}
           </button>
         </form>
 
-        {/* Footer / Login Link */}
-        <div style={styles.footer}>
-          Already registered?{" "}
-          <Link to="/login" style={styles.link}>
-            Sign in to your account
-          </Link>
+        <div className="uni-auth-footer" style={styles.footer}>
+          Already registered? <Link to="/login">Sign in to your account</Link>
         </div>
       </div>
-    </div>
+    </AuthSplitShell>
   );
 }
 
-// Inline styling matching the system's design language
 const styles = {
-  container: {
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: "1rem 0",
-    backgroundColor: "#F9F3EB",
-    borderRadius: "14px",
-  },
-
-  card: {
+  formContainer: {
     width: "100%",
-    maxWidth: "520px",
-    backgroundColor: "#FFFFFF",
-    borderRadius: "12px",
-    boxShadow: "0 10px 25px -5px rgba(26,62,108,0.08)",
-    border: "1px solid #C6D6EC",
-    padding: "2.25rem 2rem",
-    boxSizing: "border-box",
+    margin: "auto",
   },
-
-  header: {
-    marginBottom: "1.75rem",
-    textAlign: "center",
-  },
-
   title: {
-    fontSize: "1.65rem",
-    fontWeight: "700",
+    margin: "0 0 0.3rem",
+    textAlign: "center",
+    fontSize: "1.75rem",
+    fontWeight: "800",
     color: "#1A3E6C",
-    margin: "0 0 0.5rem 0",
+    letterSpacing: "-0.01em",
   },
-
   subtitle: {
-    fontSize: "0.925rem",
+    margin: "0 0 1.15rem",
+    textAlign: "center",
+    fontSize: "0.88rem",
     color: "#3D6DA3",
-    margin: 0,
-    lineHeight: "1.4",
+    fontWeight: "500",
   },
-
   alertError: {
     backgroundColor: "#fef2f2",
-    color: "#b91c1c",
     border: "1px solid #fecaca",
-    borderRadius: "8px",
-    padding: "0.75rem 1rem",
-    marginBottom: "1.25rem",
-    fontSize: "0.875rem",
-    lineHeight: "1.4",
+    color: "#991b1b",
+    borderRadius: "10px",
+    padding: "0.6rem 0.9rem",
+    fontSize: "0.84rem",
+    marginBottom: "0.9rem",
   },
-
   alertInfo: {
-    backgroundColor: "#C6D6EC",
-    color: "#1A3E6C",
-    border: "1px solid #3D6DA3",
+    backgroundColor: "#eff6ff",
+    border: "1px solid #bfdbfe",
+    color: "#1e40af",
   },
-
   alertSuccess: {
-    backgroundColor: "#EAF1FA",
-    color: "#1A3E6C",
-    border: "1px solid #C6D6EC",
-    borderRadius: "8px",
-    padding: "0.75rem 1rem",
-    marginBottom: "1.25rem",
-    fontSize: "0.875rem",
-    lineHeight: "1.4",
+    backgroundColor: "#ecfdf5",
+    border: "1px solid #10b981",
+    color: "#065f46",
+    borderRadius: "10px",
+    padding: "0.6rem 0.9rem",
+    fontSize: "0.84rem",
+    marginBottom: "0.9rem",
   },
-
   form: {
     display: "flex",
     flexDirection: "column",
-    gap: "1.25rem",
+    gap: "0.75rem",
   },
-
-  row: {
-    display: "flex",
-    gap: "1rem",
-    flexWrap: "wrap",
-  },
-
-  col: {
-    flex: "1 1 200px",
-    display: "flex",
-    flexDirection: "column",
-  },
-
-  formGroup: {
-    display: "flex",
-    flexDirection: "column",
-  },
-
   label: {
-    fontSize: "0.875rem",
-    fontWeight: "600",
+    display: "block",
     color: "#1A3E6C",
-    marginBottom: "0.4rem",
+    fontSize: "0.8rem",
+    fontWeight: "700",
+    marginBottom: "0.28rem",
+    paddingLeft: "0.45rem",
   },
-
   required: {
     color: "#dc2626",
   },
-
-  input: {
-    width: "100%",
-    padding: "0.65rem 0.85rem",
-    borderRadius: "7px",
-    border: "1.5px solid #C6D6EC",
-    fontSize: "0.95rem",
-    color: "#1A3E6C",
-    backgroundColor: "#F9F3EB",
-    boxSizing: "border-box",
-    transition: "border-color 0.15s ease, box-shadow 0.15s ease",
-    outline: "none",
-  },
-
-  inputError: {
-    borderColor: "#ef4444",
-    backgroundColor: "#fffafa",
-  },
-
-  errorText: {
-    color: "#dc2626",
-    fontSize: "0.8rem",
-    marginTop: "0.35rem",
-    fontWeight: "500",
-  },
-
-  helperText: {
-    color: "#3D6DA3",
-    fontSize: "0.775rem",
-    marginTop: "0.35rem",
-  },
-
-  passwordWrapper: {
+  passwordWrap: {
     position: "relative",
-    display: "flex",
-    alignItems: "center",
   },
-
-  toggleBtn: {
+  eyeBtn: {
     position: "absolute",
-    right: "10px",
-    background: "none",
+    right: "12px",
+    top: "50%",
+    transform: "translateY(-50%)",
+    background: "transparent",
     border: "none",
     color: "#3D6DA3",
-    fontSize: "0.8rem",
-    fontWeight: "600",
+    fontSize: "0.75rem",
+    fontWeight: "700",
     cursor: "pointer",
-    padding: "0.25rem 0.5rem",
   },
-
-  submitBtn: {
-    marginTop: "0.5rem",
-    padding: "0.8rem 1rem",
-    backgroundColor: "#1A3E6C",
-    color: "#FFFFFF",
-    border: "none",
-    borderRadius: "7px",
-    fontSize: "1rem",
+  errorText: {
+    display: "block",
+    color: "#dc2626",
+    fontSize: "0.75rem",
     fontWeight: "600",
-    cursor: "pointer",
-    transition: "background-color 0.2s ease, transform 0.1s ease",
+    marginTop: "0.22rem",
+    paddingLeft: "0.45rem",
   },
-
-  submitBtnDisabled: {
-    backgroundColor: "#C6D6EC",
-    color: "#1A3E6C",
-    cursor: "not-allowed",
+  helperText: {
+    display: "block",
+    color: "#64748b",
+    fontSize: "0.74rem",
+    marginTop: "0.22rem",
+    paddingLeft: "0.45rem",
   },
-
   footer: {
-    marginTop: "1.5rem",
     textAlign: "center",
-    fontSize: "0.875rem",
+    marginTop: "0.95rem",
     color: "#3D6DA3",
-    borderTop: "1px solid #C6D6EC",
-    paddingTop: "1.25rem",
-  },
-
-  link: {
-    color: "#1A3E6C",
-    fontWeight: "600",
-    textDecoration: "none",
+    fontSize: "0.86rem",
   },
 };

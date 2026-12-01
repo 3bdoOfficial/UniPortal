@@ -7,6 +7,8 @@ export default function ProfilePage() {
   const { user, setUser, loading, logoutUser } = useAuth();
   const navigate = useNavigate();
 
+  const role = user?.role || "student";
+
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -72,15 +74,19 @@ export default function ProfilePage() {
     if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
       return "Please provide a valid email address.";
     }
-    const digits = phone.replace(/\D/g, "");
-    if (
-      !phone &&
-      /^\+?[\d\s()-]+$/.test(phone) &&
-      digits.length > 7 &&
-      digits.length < 15
-    ) {
-      return "Please provide a valid phone number (7-15 digits).";
+
+    if (role === "student") {
+      const digits = phone.replace(/\D/g, "");
+      if (
+        !phone &&
+        /^\+?[\d\s()-]+$/.test(phone) &&
+        digits.length > 7 &&
+        digits.length < 15
+      ) {
+        return "Please provide a valid phone number (7-15 digits).";
+      }
     }
+
     return "";
   };
 
@@ -101,13 +107,15 @@ export default function ProfilePage() {
     setSuccess("");
 
     try {
-      // Only send the 4 editable personal fields
-      const response = await authService.updateProfile({
+      // Only send editable personal fields (include phone for students only)
+      const payload = {
         firstName: formData.firstName.trim(),
         lastName: formData.lastName.trim(),
         email: formData.email.trim().toLowerCase(),
-        phone: formData.phone.trim(),
-      });
+        ...(role === "student" ? { phone: formData.phone.trim() } : {}),
+      };
+
+      const response = await authService.updateProfile(payload);
 
       const data = response.data || response;
       const updatedUser = data.user || data;
@@ -145,11 +153,11 @@ export default function ProfilePage() {
   };
 
   const handleLogout = () => {
-    const role = user?.role;
+    const currentRole = user?.role;
     logoutUser();
-    if (role === "admin") {
+    if (currentRole === "admin") {
       navigate("/admin/login");
-    } else if (role === "staff") {
+    } else if (currentRole === "staff") {
       navigate("/staff/login");
     } else {
       navigate("/login");
@@ -176,7 +184,6 @@ export default function ProfilePage() {
     ...user,
   };
 
-  const role = currentUser.role || "student";
   const portalTitle =
     role === "admin"
       ? "ADMIN PORTAL"
@@ -206,17 +213,17 @@ export default function ProfilePage() {
         <h2 style={styles.logo}>UniPortal</h2>
         <p style={styles.sideTitle}>{portalTitle}</p>
 
-        <div style={styles.activeItem}>▣ &nbsp; My Profile</div>
+        <div style={styles.activeItem}>▣   My Profile</div>
 
         {role === "admin" && (
           <Link to="/admin/create-staff" style={styles.sideLink}>
-            ＋ &nbsp; Create Staff
+            ＋   Create Staff
           </Link>
         )}
 
         {user && (
           <button onClick={handleLogout} style={styles.logout}>
-            ↪ &nbsp; Logout
+            ↪   Logout
           </button>
         )}
       </aside>
@@ -271,7 +278,7 @@ export default function ProfilePage() {
                   value={formData.firstName}
                   onChange={handleChange}
                   disabled={!editing}
-                  placeholder="Student First Name"
+                  placeholder="First Name"
                   style={styles.input}
                 />
               </div>
@@ -283,7 +290,7 @@ export default function ProfilePage() {
                   value={formData.lastName}
                   onChange={handleChange}
                   disabled={!editing}
-                  placeholder="Student Last Name"
+                  placeholder="Last Name"
                   style={styles.input}
                 />
               </div>
@@ -296,23 +303,25 @@ export default function ProfilePage() {
                   value={formData.email}
                   onChange={handleChange}
                   disabled={!editing}
-                  placeholder="Student Email"
+                  placeholder="Email Address"
                   style={styles.input}
                 />
               </div>
 
-              <div>
-                <label style={styles.label}>Phone Number</label>
-                <input
-                  type="tel"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleChange}
-                  disabled={!editing}
-                  placeholder="Student Phone"
-                  style={styles.input}
-                />
-              </div>
+              {role === "student" && (
+                <div>
+                  <label style={styles.label}>Phone Number</label>
+                  <input
+                    type="tel"
+                    name="phone"
+                    value={formData.phone}
+                    onChange={handleChange}
+                    disabled={!editing}
+                    placeholder="Student Phone"
+                    style={styles.input}
+                  />
+                </div>
+              )}
             </div>
           </section>
 
