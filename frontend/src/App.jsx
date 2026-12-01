@@ -1,3 +1,4 @@
+
 import { Routes, Route } from "react-router-dom";
 import MainLayout from "./layouts/MainLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -15,6 +16,7 @@ import StaffServicesPage from "./pages/StaffServicesPage";
 import ServiceBuilderPage from "./pages/ServiceBuilderPage";
 import RequestsPage from "./pages/RequestsPage";
 import RequestDetailsPage from "./pages/RequestDetailsPage";
+import EditRequestPage from "./pages/EditRequestPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 export default function App() {
@@ -43,6 +45,16 @@ export default function App() {
           element={
             <ProtectedRoute>
               <RequestsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Edit Request Route */}
+        <Route
+          path="/requests/:id/edit"
+          element={
+            <ProtectedRoute>
+              <EditRequestPage />
             </ProtectedRoute>
           }
         />
@@ -118,8 +130,10 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </MainLayout>
   );
 }
+
