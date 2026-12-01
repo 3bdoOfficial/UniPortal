@@ -1,7 +1,13 @@
-import { useEffect, useState } from "react";
+
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthCtx";
 import { authService } from "../services/authService";
+import {
+  validateLettersField,
+  validateEmailField,
+  validatePhoneField,
+} from "../utils/validation";
 
 export default function ProfilePage() {
   const { user, setUser, loading, logoutUser } = useAuth();
@@ -19,25 +25,7 @@ export default function ProfilePage() {
     lastName: "",
     email: "",
     phone: "",
-    faculty: "",
-    department: "",
-    academicYear: "",
   });
-
-  // Load all user data when available
-  useEffect(() => {
-    if (user) {
-      setFormData({
-        firstName: user.firstName || "",
-        lastName: user.lastName || "",
-        email: user.email || "",
-        phone: user.phone || "",
-        faculty: user.faculty || "",
-        department: user.department || "",
-        academicYear: user.academicYear || "",
-      });
-    }
-  }, [user]);
 
   const handleChange = (e) => {
     setFormData((prev) => ({
@@ -46,45 +34,24 @@ export default function ProfilePage() {
     }));
   };
 
-  const validateName = (value, label) => {
-    if (!value) return `${label} is required.`;
-    if (/\d/.test(value))
-      return `${label} cannot contain numbers (letters only).`;
-    if (!/^[A-Za-z\u0600-\u06FF\s'-]+$/.test(value)) {
-      return `${label} can only contain letters.`;
-    }
-    if (value.length < 2 || value.length > 50) {
-      return `${label} must be between 2 and 50 characters.`;
-    }
-    return "";
-  };
-
   const validateEditableFields = () => {
     const first = formData.firstName.trim();
     const last = formData.lastName.trim();
     const email = formData.email.trim();
     const phone = formData.phone.trim();
 
-    const firstError = validateName(first, "First name");
+    const firstError = validateLettersField(first, "First name", 50);
     if (firstError) return firstError;
 
-    const lastError = validateName(last, "Last name");
+    const lastError = validateLettersField(last, "Last name", 50);
     if (lastError) return lastError;
 
-    if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
-      return "Please provide a valid email address.";
-    }
+    const emailError = validateEmailField(email);
+    if (emailError) return emailError;
 
     if (role === "student") {
-      const digits = phone.replace(/\D/g, "");
-      if (
-        !phone &&
-        /^\+?[\d\s()-]+$/.test(phone) &&
-        digits.length > 7 &&
-        digits.length < 15
-      ) {
-        return "Please provide a valid phone number (7-15 digits).";
-      }
+      const phoneError = validatePhoneField(phone);
+      if (phoneError) return phoneError;
     }
 
     return "";
@@ -107,7 +74,6 @@ export default function ProfilePage() {
     setSuccess("");
 
     try {
-      // Only send editable personal fields (include phone for students only)
       const payload = {
         firstName: formData.firstName.trim(),
         lastName: formData.lastName.trim(),
@@ -120,7 +86,6 @@ export default function ProfilePage() {
       const data = response.data || response;
       const updatedUser = data.user || data;
 
-      // Preserve academic information if the response does not include it
       const mergedUser = {
         ...user,
         ...updatedUser,
@@ -138,13 +103,10 @@ export default function ProfilePage() {
 
   const handleCancel = () => {
     setFormData({
-      firstName: user.firstName || "",
-      lastName: user.lastName || "",
-      email: user.email || "",
-      phone: user.phone || "",
-      faculty: user.faculty || "",
-      department: user.department || "",
-      academicYear: user.academicYear || "",
+      firstName: user?.firstName || "",
+      lastName: user?.lastName || "",
+      email: user?.email || "",
+      phone: user?.phone || "",
     });
 
     setEditing(false);
@@ -155,6 +117,7 @@ export default function ProfilePage() {
   const handleLogout = () => {
     const currentRole = user?.role;
     logoutUser();
+
     if (currentRole === "admin") {
       navigate("/admin/login");
     } else if (currentRole === "staff") {
@@ -168,7 +131,6 @@ export default function ProfilePage() {
     return <p style={{ textAlign: "center" }}>Loading profile...</p>;
   }
 
-  // Default values when no user is logged in
   const currentUser = {
     firstName: "",
     lastName: "",
@@ -190,12 +152,14 @@ export default function ProfilePage() {
       : role === "staff"
         ? "STAFF PORTAL"
         : "STUDENT PORTAL";
+
   const accountBadge =
     role === "admin"
       ? "Admin Account"
       : role === "staff"
         ? "Staff Account"
         : "Student Account";
+
   const subheadingText =
     role === "admin"
       ? "Manage your administrator account"
@@ -213,17 +177,17 @@ export default function ProfilePage() {
         <h2 style={styles.logo}>UniPortal</h2>
         <p style={styles.sideTitle}>{portalTitle}</p>
 
-        <div style={styles.activeItem}>▣   My Profile</div>
+        <div style={styles.activeItem}>▣ My Profile</div>
 
         {role === "admin" && (
           <Link to="/admin/create-staff" style={styles.sideLink}>
-            ＋   Create Staff
+            ＋ Create Staff
           </Link>
         )}
 
         {user && (
           <button onClick={handleLogout} style={styles.logout}>
-            ↪   Logout
+            ↪ Logout
           </button>
         )}
       </aside>
@@ -245,11 +209,13 @@ export default function ProfilePage() {
 
           <div>
             <h2 style={styles.name}>{fullName}</h2>
-            <p style={styles.email}>{currentUser.email || "Student Email"}</p>
+            <p style={styles.email}>
+              {currentUser.email || "Student Email"}
+            </p>
           </div>
         </div>
 
-        <form onSubmit={handleSave}>
+        <form onSubmit={handleSave} style={styles.form}>
           {/* Personal Information */}
           <section style={styles.section}>
             <div style={styles.sectionHeader}>
@@ -259,6 +225,12 @@ export default function ProfilePage() {
                 <button
                   type="button"
                   onClick={() => {
+                    setFormData({
+                      firstName: user.firstName || "",
+                      lastName: user.lastName || "",
+                      email: user.email || "",
+                      phone: user.phone || "",
+                    });
                     setEditing(true);
                     setSuccess("");
                     setError("");
@@ -275,7 +247,7 @@ export default function ProfilePage() {
                 <label style={styles.label}>First Name</label>
                 <input
                   name="firstName"
-                  value={formData.firstName}
+                  value={editing ? formData.firstName : currentUser.firstName}
                   onChange={handleChange}
                   disabled={!editing}
                   placeholder="First Name"
@@ -287,7 +259,7 @@ export default function ProfilePage() {
                 <label style={styles.label}>Last Name</label>
                 <input
                   name="lastName"
-                  value={formData.lastName}
+                  value={editing ? formData.lastName : currentUser.lastName}
                   onChange={handleChange}
                   disabled={!editing}
                   placeholder="Last Name"
@@ -300,7 +272,7 @@ export default function ProfilePage() {
                 <input
                   type="email"
                   name="email"
-                  value={formData.email}
+                  value={editing ? formData.email : currentUser.email}
                   onChange={handleChange}
                   disabled={!editing}
                   placeholder="Email Address"
@@ -314,7 +286,7 @@ export default function ProfilePage() {
                   <input
                     type="tel"
                     name="phone"
-                    value={formData.phone}
+                    value={editing ? formData.phone : currentUser.phone}
                     onChange={handleChange}
                     disabled={!editing}
                     placeholder="Student Phone"
@@ -344,7 +316,7 @@ export default function ProfilePage() {
                 <div>
                   <label style={styles.label}>Faculty</label>
                   <input
-                    value={formData.faculty}
+                    value={currentUser.faculty}
                     placeholder="Faculty Name"
                     disabled
                     style={styles.input}
@@ -354,7 +326,7 @@ export default function ProfilePage() {
                 <div>
                   <label style={styles.label}>Department</label>
                   <input
-                    value={formData.department}
+                    value={currentUser.department}
                     placeholder="Department Name"
                     disabled
                     style={styles.input}
@@ -364,7 +336,7 @@ export default function ProfilePage() {
                 <div>
                   <label style={styles.label}>Academic Year</label>
                   <input
-                    value={formData.academicYear}
+                    value={currentUser.academicYear}
                     placeholder="Academic Year"
                     disabled
                     style={styles.input}
@@ -388,38 +360,24 @@ export default function ProfilePage() {
                     style={styles.input}
                   />
                 </div>
-
-                <div>
-                  <label style={styles.label}>Faculty</label>
-                  <input
-                    value={currentUser.faculty}
-                    placeholder="Faculty Name"
-                    disabled
-                    style={styles.input}
-                  />
-                </div>
-
-                <div>
-                  <label style={styles.label}>Department</label>
-                  <input
-                    value={currentUser.department}
-                    placeholder="Department Name"
-                    disabled
-                    style={styles.input}
-                  />
-                </div>
               </div>
             </section>
           )}
 
           {role === "admin" && (
             <section style={styles.section}>
-              <h3 style={styles.sectionTitle}>Administrator Information</h3>
+              <h3 style={styles.sectionTitle}>
+                Administrator Information
+              </h3>
 
               <div style={styles.grid}>
                 <div>
                   <label style={styles.label}>Role</label>
-                  <input value="Administrator" disabled style={styles.input} />
+                  <input
+                    value="Administrator"
+                    disabled
+                    style={styles.input}
+                  />
                 </div>
 
                 {currentUser.adminId && (
@@ -436,11 +394,18 @@ export default function ProfilePage() {
             </section>
           )}
 
-          {error && <p style={styles.error}>{error}</p>}
-          {success && <p style={styles.success}>{success}</p>}
+          {error && (
+            <p style={{ ...styles.error, ...styles.fullRow }}>{error}</p>
+          )}
+
+          {success && (
+            <p style={{ ...styles.success, ...styles.fullRow }}>
+              {success}
+            </p>
+          )}
 
           {user && editing && (
-            <div style={styles.actions}>
+            <div style={{ ...styles.actions, ...styles.fullRow }}>
               <button type="submit" disabled={saving} style={styles.saveButton}>
                 {saving ? "Saving..." : "Save Changes"}
               </button>
@@ -463,8 +428,10 @@ export default function ProfilePage() {
 const styles = {
   page: {
     display: "flex",
-    gap: "25px",
+    gap: "20px",
     minHeight: "650px",
+    width: "100%",
+    boxSizing: "border-box",
     color: "#1A3E6C",
     backgroundColor: "#F9F3EB",
     padding: "15px",
@@ -579,6 +546,7 @@ const styles = {
     justifyContent: "center",
     fontSize: "26px",
     fontWeight: "bold",
+    flexShrink: 0,
   },
 
   name: {
@@ -592,18 +560,34 @@ const styles = {
     margin: "6px 0 0",
   },
 
+  form: {
+    display: "grid",
+    gridTemplateColumns:
+      "repeat(auto-fit, minmax(min(100%, 340px), 1fr))",
+    gap: "15px",
+    alignItems: "stretch",
+  },
+
+  fullRow: {
+    gridColumn: "1 / -1",
+  },
+
   section: {
     backgroundColor: "#FFFFFF",
     border: "1px solid #C6D6EC",
     borderRadius: "12px",
     padding: "22px",
-    marginBottom: "20px",
+    marginBottom: 0,
+    minWidth: 0,
+    height: "100%",
+    boxSizing: "border-box",
   },
 
   sectionHeader: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
+    flexWrap: "wrap",
     gap: "10px",
     marginBottom: "20px",
   },
@@ -616,7 +600,7 @@ const styles = {
 
   grid: {
     display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
+    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
     gap: "18px",
   },
 
@@ -650,6 +634,7 @@ const styles = {
 
   actions: {
     display: "flex",
+    flexWrap: "wrap",
     gap: "10px",
     marginBottom: "20px",
   },
