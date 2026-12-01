@@ -358,6 +358,24 @@ export default function RequestDetailsPage() {
               </button>
             </>
           )}
+
+          {/* Edit Request button - visible only when status is Pending */}
+          <Link
+            to={`/requests/${id}/edit`}
+            style={{
+              marginLeft: "auto",
+              padding: "0.65rem 1.2rem",
+              backgroundColor: STATUS_STYLES.Pending.bg,
+              color: STATUS_STYLES.Pending.color,
+              border: `1px solid ${STATUS_STYLES.Pending.border}`,
+              borderRadius: "8px",
+              fontWeight: "700",
+              textDecoration: "none",
+              display: "inline-block",
+            }}
+          >
+            Edit Request
+          </Link>
         </div>
       )}
 
@@ -374,3 +392,4 @@ export default function RequestDetailsPage() {
     </div>
   );
 }
+
