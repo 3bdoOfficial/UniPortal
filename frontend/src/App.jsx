@@ -24,7 +24,7 @@ export default function App() {
         <Route path="/staff/login" element={<StaffLoginPage />} />
         <Route path="/admin/login" element={<AdminLoginPage />} />
         <Route path="/cart" element={<CartPage />} />
-        
+
         <Route
           path="/profile"
           element={
@@ -33,7 +33,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-        
+
         <Route
           path="/requests"
           element={
@@ -42,7 +42,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-        
+
         <Route
           path="/requests/:id"
           element={
@@ -51,7 +51,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-        
+
         <Route
           path="/staff/profile"
           element={
@@ -60,7 +60,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-        
+
         <Route
           path="/admin/profile"
           element={
@@ -69,7 +69,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-        
+
         <Route
           path="/admin/create-staff"
           element={
@@ -78,8 +78,15 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-        
-        <Route path="/reviews" element={<ReviewsPage />} />
+
+        <Route
+          path="/reviews"
+          element={
+            <ProtectedRoute allowedRoles={["student", "staff", "admin"]}>
+              <ReviewsPage />
+            </ProtectedRoute>
+          }
+        />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </MainLayout>

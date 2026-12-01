@@ -80,7 +80,11 @@ export default function RequestsPage() {
         </h1>
         <p style={styles.subtitle}>
           View and manage service requests submitted by{" "}
-          <strong>{user?.email}</strong>.
+          <strong>
+            {/* {user?.firstName} {user?.lastName} */}
+            You
+          </strong>
+          .
         </p>
       </div>
 
