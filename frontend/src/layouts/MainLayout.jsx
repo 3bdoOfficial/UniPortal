@@ -9,8 +9,10 @@ export default function MainLayout({ children }) {
     <div
       style={{
         minHeight: "100vh",
+        width: "100%",
         backgroundColor: "#f8fafc",
         color: "#0f172a",
+        boxSizing: "border-box",
       }}
     >
       <Navbar />
@@ -18,10 +20,10 @@ export default function MainLayout({ children }) {
       <main
         style={{
           width: "100%",
-          maxWidth: "1600px",
+          maxWidth: "none",
           boxSizing: "border-box",
-          margin: "0 auto",
-          padding: "2rem clamp(1rem, 3vw, 3rem)",
+          margin: "0",
+          padding: "2rem 0",
         }}
       >
         {children}
