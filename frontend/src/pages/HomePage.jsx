@@ -1,5 +1,20 @@
 
 import { Link } from "react-router-dom";
+import {
+  FileText,
+  CalendarDays,
+  GraduationCap,
+  UserRound,
+  Megaphone,
+  Star,
+  BookOpen,
+  Wrench,
+  ClipboardList,
+  ShoppingCart,
+  History,
+  LayoutGrid,
+} from "lucide-react";
+
 import "./HomePage.css";
 
 export default function HomePage() {
@@ -26,24 +41,51 @@ export default function HomePage() {
 
   const services = [
     {
-      icon: "📚",
+      icon: BookOpen,
       title: "Academic Services",
       description: "Access academic information and student services.",
     },
     {
-      icon: "🛠️",
+      icon: Wrench,
       title: "Maintenance",
       description: "Submit maintenance requests and follow their status.",
     },
     {
-      icon: "📝",
+      icon: ClipboardList,
       title: "Student Requests",
       description: "Create and manage your university requests.",
     },
     {
-      icon: "🛒",
+      icon: ShoppingCart,
       title: "University Store",
       description: "Explore available university products and services.",
+    },
+  ];
+
+  const quickAccess = [
+    {
+      icon: FileText,
+      title: "My Requests",
+      description: "Track your requests",
+      link: "/requests",
+    },
+    {
+      icon: CalendarDays,
+      title: "Student Services",
+      description: "Explore services",
+      link: "/cart",
+    },
+    {
+      icon: GraduationCap,
+      title: "Explore Services",
+      description: "Find what you need",
+      link: "/cart",
+    },
+    {
+      icon: UserRound,
+      title: "My Profile",
+      description: "Manage your account",
+      link: "/profile",
     },
   ];
 
@@ -54,21 +96,23 @@ export default function HomePage() {
       <section className="welcome-section">
 
         <div className="welcome-content">
-          <span className="welcome-label">WELCOME TO UNIPORTAL</span>
+          <span className="welcome-label">
+            WELCOME TO UNIPORTAL
+          </span>
 
           <h1>
             Your University,
             <br />
-            Your Digital Campus
+            One Portal.
           </h1>
 
           <p>
-            Welcome to UniPortal! Your central place to access
-            university services, announcements, and student requests.
+            Access university services, track your requests,
+            and stay updated with the latest news.
           </p>
 
           <Link to="/cart" className="explore-button">
-            Explore Services
+            Explore Services →
           </Link>
         </div>
 
@@ -81,81 +125,177 @@ export default function HomePage() {
 
       </section>
 
-      {/* Announcements Section */}
+      {/* Quick Access Section */}
       <section className="home-section">
 
         <div className="section-heading">
-          <div>
-            <span className="section-label">STAY UPDATED</span>
-            <h2>Latest Announcements</h2>
-          </div>
-        </div>
-
-        <div className="announcements-grid">
-
-          {announcements.map((item, index) => (
-            <div className="announcement-card" key={index}>
-
-              <div className="announcement-icon">📢</div>
-
-              <span className="announcement-date">
-                {item.date}
-              </span>
-
-              <h3>{item.title}</h3>
-
-              <p>{item.description}</p>
-
-            </div>
-          ))}
-
-        </div>
-
-      </section>
-
-      {/* Popular Services Section */}
-      <section className="home-section" id="services">
-
-        <div className="section-heading">
-          <div>
-            <span className="section-label">WHAT YOU NEED</span>
-            <h2>Popular Services</h2>
-          </div>
+          <h2>
+            <LayoutGrid size={23} />
+            Quick Access
+          </h2>
 
           <Link to="/cart" className="view-all">
-            View All Services →
+            View All →
           </Link>
         </div>
 
-        <div className="services-grid">
+        <div className="quick-access-grid">
 
-          {services.map((service, index) => (
-            <div className="service-card" key={index}>
+          {quickAccess.map((item) => {
+            const Icon = item.icon;
 
-              <div className="service-icon">
-                {service.icon}
-              </div>
+            return (
+              <Link
+                to={item.link}
+                className="quick-access-card"
+                key={item.title}
+              >
+                <div className="quick-access-icon">
+                  <Icon size={29} strokeWidth={1.8} />
+                </div>
 
-              <h3>{service.title}</h3>
-
-              <p>{service.description}</p>
-
-              <Link to="/cart" className="service-link">
-                Explore Service →
+                <div>
+                  <h3>{item.title}</h3>
+                  <p>{item.description}</p>
+                </div>
               </Link>
-
-            </div>
-          ))}
+            );
+          })}
 
         </div>
 
       </section>
 
+      {/* Dashboard Sections */}
+      <div className="home-dashboard">
+
+        {/* Announcements */}
+        <section className="dashboard-card announcements-card">
+
+          <div className="section-heading">
+            <h2>
+              <Megaphone size={21} />
+              Latest Announcements
+            </h2>
+          </div>
+
+          <div className="announcements-list">
+
+            {announcements.map((item, index) => (
+              <div className="announcement-item" key={index}>
+
+                <span className="announcement-dot"></span>
+
+                <div className="announcement-content">
+                  <h3>{item.title}</h3>
+                  <p>{item.description}</p>
+                </div>
+
+                <span className="announcement-date">
+                  {item.date}
+                </span>
+
+              </div>
+            ))}
+
+          </div>
+
+        </section>
+
+        {/* Popular Services */}
+        <section className="dashboard-card popular-services-card">
+
+          <div className="section-heading">
+            <h2>
+              <Star size={21} />
+              Popular Services
+            </h2>
+
+            <Link to="/cart" className="view-all">
+              View All →
+            </Link>
+          </div>
+
+          <div className="services-grid">
+
+            {services.map((service, index) => {
+              const Icon = service.icon;
+
+              return (
+                <Link
+                  to="/cart"
+                  className="service-card"
+                  key={index}
+                >
+                  <div className="service-icon">
+                    <Icon size={27} strokeWidth={1.8} />
+                  </div>
+
+                  <h3>{service.title}</h3>
+
+                  <p>{service.description}</p>
+                </Link>
+              );
+            })}
+
+          </div>
+
+        </section>
+
+        {/* Recent Requests */}
+        <section className="recent-requests-card">
+
+          <h2>
+            <History size={22} />
+            My Recent Requests
+          </h2>
+
+          <div className="recent-requests-content">
+
+            <div className="recent-request-icon">
+              <ClipboardList size={42} strokeWidth={1.6} />
+            </div>
+
+            <h3>Track Your Requests</h3>
+
+            <p>
+              View your submitted university requests
+              and follow their status.
+            </p>
+
+            <Link to="/requests" className="requests-button">
+              View All Requests →
+            </Link>
+
+          </div>
+
+        </section>
+
+      </div>
+
       {/* Footer */}
       <footer className="home-footer">
-        <h3>UniPortal</h3>
-        <p>Your University Services in One Place.</p>
-        <span>© 2026 UniPortal. All Rights Reserved.</span>
+
+        <div className="footer-brand">
+          <h3>
+            <GraduationCap size={25} />
+            UniPortal
+          </h3>
+
+          <p>Your University Services in One Place.</p>
+        </div>
+
+        <div className="footer-links">
+          <Link to="/">Home</Link>
+          <Link to="/cart">Services</Link>
+          <Link to="/requests">Requests</Link>
+          <Link to="/profile">Profile</Link>
+        </div>
+
+        <span className="footer-copyright">
+          © 2026 UniPortal. All Rights Reserved.
+        </span>
+
       </footer>
 
     </div>
