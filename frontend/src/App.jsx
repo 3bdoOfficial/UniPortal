@@ -134,14 +134,7 @@ export default function App() {
           }
         />
 
-        <Route
-          path="/reviews"
-          element={
-            <ProtectedRoute allowedRoles={["student"]}>
-              <ReviewsPage />
-            </ProtectedRoute>
-          }
-        />
+        <Route path="/reviews" element={<ReviewsPage />} />
 
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

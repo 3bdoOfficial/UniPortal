@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { requestService } from "../services/requestService";
+import { reviewService } from "../services/reviewService";
 import { resolveImageUrl } from "../utils/imageUrl";
 
 const STATUS_STYLES = {
@@ -23,22 +24,80 @@ export default function RequestDetailsPage() {
   const [deleting, setDeleting] = useState(false);
   const [actionError, setActionError] = useState("");
 
+  const [existingReview, setExistingReview] = useState(null);
+  const [reviewRating, setReviewRating] = useState(0);
+  const [reviewComment, setReviewComment] = useState("");
+  const [reviewSaving, setReviewSaving] = useState(false);
+  const [reviewError, setReviewError] = useState("");
+
   useEffect(() => {
+    let cancelled = false;
     const fetchRequest = async () => {
       try {
         const response = await requestService.getRequestById(id);
-        setRequest(response.data);
+        const reqData = response.data;
+        if (cancelled) return;
+        setRequest(reqData);
+
+        if (
+          reqData &&
+          (reqData.status === "Approved" || reqData.status === "Completed")
+        ) {
+          const revRes = await reviewService
+            .getReviews({ serviceRequestId: reqData._id })
+            .catch(() => null);
+          if (!cancelled && Array.isArray(revRes?.reviews) && revRes.reviews[0]) {
+            setExistingReview(revRes.reviews[0]);
+          }
+        }
       } catch (err) {
-        setError(
-          err.response?.data?.message || "Failed to load request details.",
-        );
+        if (!cancelled) {
+          setError(
+            err.response?.data?.message || "Failed to load request details.",
+          );
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
 
     fetchRequest();
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
+
+  const handleSubmitReview = async (e) => {
+    e.preventDefault();
+    setReviewError("");
+
+    if (reviewRating < 1 || reviewRating > 5) {
+      setReviewError("Please select a rating between 1 and 5.");
+      return;
+    }
+    if (!reviewComment.trim()) {
+      setReviewError("Please write a comment before submitting.");
+      return;
+    }
+
+    setReviewSaving(true);
+    try {
+      const res = await reviewService.createReview({
+        serviceRequestId: request._id,
+        rating: reviewRating,
+        comment: reviewComment.trim(),
+      });
+      setExistingReview(res.review);
+    } catch (err) {
+      setReviewError(
+        err.response?.data?.message || "Could not submit your review.",
+      );
+    } finally {
+      setReviewSaving(false);
+    }
+  };
 
   const handleDelete = async () => {
     setDeleting(true);
@@ -475,6 +534,142 @@ export default function RequestDetailsPage() {
           >
             Edit Request
           </Link>
+        </div>
+      )}
+
+      {(request.status === "Approved" || request.status === "Completed") && (
+        <div
+          style={{
+            backgroundColor: "#F9F3EB",
+            border: "1px solid #C6D6EC",
+            borderRadius: "12px",
+            padding: "1.25rem",
+            margin: "1.25rem 0",
+          }}
+        >
+          {existingReview ? (
+            <>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: "0.5rem",
+                  marginBottom: "0.5rem",
+                }}
+              >
+                <h3 style={{ margin: 0, color: "#1A3E6C" }}>
+                  Your Review for This Service
+                </h3>
+                <span style={{ color: "#F5B301", fontSize: "1.2rem" }}>
+                  {"★".repeat(existingReview.rating)}
+                  <span style={{ color: "#cbd5e1" }}>
+                    {"★".repeat(5 - existingReview.rating)}
+                  </span>
+                </span>
+              </div>
+              <p style={{ margin: "0 0 0.65rem", color: "#334155" }}>
+                {existingReview.comment}
+              </p>
+              <Link
+                to="/reviews"
+                style={{
+                  color: "#1A3E6C",
+                  fontWeight: "700",
+                  textDecoration: "none",
+                  fontSize: "0.9rem",
+                }}
+              >
+                Manage Your Reviews →
+              </Link>
+            </>
+          ) : (
+            <form onSubmit={handleSubmitReview}>
+              <h3 style={{ margin: "0 0 0.4rem", color: "#1A3E6C" }}>
+                Rate &amp; Review This Service
+              </h3>
+              <p
+                style={{
+                  margin: "0 0 0.9rem",
+                  color: "#3D6DA3",
+                  fontSize: "0.9rem",
+                }}
+              >
+                Your request was <strong>{request.status}</strong>. Share your
+                impression of <strong>{request.serviceName}</strong>.
+              </p>
+
+              <div style={{ marginBottom: "0.75rem" }}>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setReviewRating(n)}
+                    aria-label={`${n} stars`}
+                    style={{
+                      fontSize: "1.9rem",
+                      lineHeight: 1,
+                      background: "none",
+                      border: "none",
+                      padding: "0 3px",
+                      cursor: "pointer",
+                      color: n <= reviewRating ? "#F5B301" : "#cbd5e1",
+                    }}
+                  >
+                    ★
+                  </button>
+                ))}
+              </div>
+
+              <textarea
+                rows={3}
+                maxLength={500}
+                value={reviewComment}
+                onChange={(e) => setReviewComment(e.target.value)}
+                placeholder="Write your feedback about this service..."
+                style={{
+                  width: "100%",
+                  boxSizing: "border-box",
+                  padding: "0.75rem",
+                  borderRadius: "8px",
+                  border: "1px solid #C6D6EC",
+                  backgroundColor: "#ffffff",
+                  color: "#1A3E6C",
+                  fontFamily: "inherit",
+                  marginBottom: "0.75rem",
+                }}
+              />
+
+              {reviewError && (
+                <p
+                  style={{
+                    color: "#b91c1c",
+                    fontWeight: "600",
+                    margin: "0 0 0.75rem",
+                  }}
+                >
+                  {reviewError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={reviewSaving}
+                style={{
+                  padding: "0.65rem 1.25rem",
+                  borderRadius: "8px",
+                  border: "none",
+                  backgroundColor: "#1A3E6C",
+                  color: "#ffffff",
+                  fontWeight: "700",
+                  cursor: reviewSaving ? "not-allowed" : "pointer",
+                }}
+              >
+                {reviewSaving ? "Submitting..." : "Submit Review"}
+              </button>
+            </form>
+          )}
         </div>
       )}
 

@@ -61,6 +61,7 @@ export default function StaffRequestsPage() {
 
   const [draftEdits, setDraftEdits] = useState({});
   const [savingId, setSavingId] = useState(null);
+  const [brokenImages, setBrokenImages] = useState({});
   const [feedback, setFeedback] = useState({ type: "", text: "" });
 
   const fetchRequests = useCallback(async () => {
@@ -373,6 +374,18 @@ export default function StaffRequestsPage() {
                       {formResponses.length > 0
                         ? ` • ${formResponses.length} submitted field(s)`
                         : ""}
+                      {" • "}
+                      {receiptUrl ? (
+                        <span style={{ color: "#047857", fontWeight: "700" }}>
+                          Payment Receipt Attached
+                        </span>
+                      ) : fee > 0 ? (
+                        <span style={{ color: "#b91c1c", fontWeight: "700" }}>
+                          No Receipt Attached
+                        </span>
+                      ) : (
+                        <span>Free Service</span>
+                      )}
                     </div>
                   </div>
 
@@ -465,15 +478,45 @@ export default function StaffRequestsPage() {
                       </div>
                     )}
 
-                    {receiptUrl && (
-                      <div>
-                        <h3 style={styles.subTitle}>Payment Receipt Image</h3>
-                        <div style={styles.responseBox}>
-                          <img
-                            src={receiptUrl}
-                            alt="Payment receipt"
-                            style={styles.previewImg}
-                          />
+                    <div>
+                      <div style={styles.receiptHeaderRow}>
+                        <h3 style={{ ...styles.subTitle, margin: 0 }}>
+                          Payment Receipt (Manual Verification)
+                        </h3>
+                        <span style={styles.receiptFeeTag}>
+                          Service Fee:{" "}
+                          {fee > 0 ? `EGP ${fee.toFixed(2)}` : "FREE"}
+                        </span>
+                      </div>
+
+                      {receiptUrl ? (
+                        <div style={styles.receiptBox}>
+                          {!brokenImages[req._id] ? (
+                            <a
+                              href={receiptUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              title="Click to open full payment receipt"
+                            >
+                              <img
+                                src={receiptUrl}
+                                alt="Student payment receipt"
+                                style={styles.previewImg}
+                                onError={() =>
+                                  setBrokenImages((prev) => ({
+                                    ...prev,
+                                    [req._id]: true,
+                                  }))
+                                }
+                              />
+                            </a>
+                          ) : (
+                            <p style={styles.receiptMissingText}>
+                              Could not load the payment receipt image from the
+                              server.
+                            </p>
+                          )}
+
                           <a
                             href={receiptUrl}
                             target="_blank"
@@ -484,8 +527,19 @@ export default function StaffRequestsPage() {
                             <ExternalLink size={13} />
                           </a>
                         </div>
-                      </div>
-                    )}
+                      ) : fee > 0 ? (
+                        <div style={styles.receiptWarningBox}>
+                          No payment receipt image was attached for this paid
+                          request.
+                        </div>
+                      ) : (
+                        <div style={styles.responseBox}>
+                          <span style={styles.mutedText}>
+                            Free service — no payment receipt required.
+                          </span>
+                        </div>
+                      )}
+                    </div>
 
                     {!isCancelled ? (
                       <div style={styles.reviewBox}>
@@ -872,6 +926,44 @@ const styles = {
     color: "#64748b",
     fontSize: "13px",
     margin: 0,
+  },
+  receiptHeaderRow: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: "10px",
+    flexWrap: "wrap",
+    marginBottom: "8px",
+  },
+  receiptFeeTag: {
+    backgroundColor: "#F9F3EB",
+    border: "1px solid #C6D6EC",
+    color: "#1A3E6C",
+    padding: "3px 10px",
+    borderRadius: "999px",
+    fontSize: "12.5px",
+    fontWeight: "800",
+  },
+  receiptBox: {
+    backgroundColor: "#f8fafc",
+    border: "1.5px solid #3D6DA3",
+    borderRadius: "10px",
+    padding: "12px",
+  },
+  receiptWarningBox: {
+    backgroundColor: "#fef2f2",
+    border: "1px solid #fecaca",
+    color: "#991b1b",
+    borderRadius: "10px",
+    padding: "11px 12px",
+    fontSize: "13px",
+    fontWeight: "600",
+  },
+  receiptMissingText: {
+    color: "#b91c1c",
+    fontSize: "13px",
+    fontWeight: "600",
+    margin: "0 0 8px",
   },
   reviewBox: {
     backgroundColor: "#F9F3EB",
