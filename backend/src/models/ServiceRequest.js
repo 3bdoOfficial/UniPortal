@@ -8,6 +8,8 @@ const serviceItemSchema = new mongoose.Schema(
     description: { type: String, trim: true, default: "" },
     processingTime: { type: String, trim: true, default: "" },
     fee: { type: Number, default: 0, min: 0 },
+    requirements: { type: [String], default: [] },
+    requiredDocuments: { type: [String], default: [] },
   },
   { _id: false },
 );

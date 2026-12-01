@@ -1,3 +1,4 @@
+
 import fs from "fs/promises";
 import mongoose from "mongoose";
 import ServiceRequest from "../models/ServiceRequest.js";
@@ -22,7 +23,7 @@ const findOwnedRequest = async (id, userId) => {
   return ServiceRequest.findOne({ _id: id, user: userId });
 };
 
-// POST /api/requests - Submit selected services from Cart (or single request)
+// POST /api/requests - Create request
 export const createRequest = async (req, res, next) => {
   try {
     let { services, serviceName, description } = req.body || {};
@@ -39,15 +40,15 @@ export const createRequest = async (req, res, next) => {
       }
     }
 
-    // Support submitting an array of services from Cart
     if (Array.isArray(services) && services.length > 0) {
       const seenIds = new Set();
       const normalizedServices = [];
 
       for (const item of services) {
         const serviceId = String(
-          item?._id || item?.id || item?.serviceId || "",
+          item?._id || item?.id || item?.serviceId || ""
         ).trim();
+
         const title = String(item?.title || item?.name || "").trim();
 
         if (!serviceId || !title) {
@@ -70,10 +71,19 @@ export const createRequest = async (req, res, next) => {
           description: String(item?.description || "").trim(),
           processingTime: String(item?.processingTime || "").trim(),
           fee,
+          requirements: Array.isArray(item?.requirements)
+            ? item.requirements.map((r) => String(r).trim()).filter(Boolean)
+            : [],
+          requiredDocuments: Array.isArray(item?.requiredDocuments)
+            ? item.requiredDocuments.map((d) => String(d).trim()).filter(Boolean)
+            : [],
         });
       }
 
-      const totalFee = normalizedServices.reduce((sum, s) => sum + s.fee, 0);
+      const totalFee = normalizedServices.reduce(
+        (sum, s) => sum + s.fee,
+        0
+      );
 
       const generatedServiceName =
         serviceName?.trim() ||
@@ -82,6 +92,7 @@ export const createRequest = async (req, res, next) => {
           : `${normalizedServices[0].title} (+${normalizedServices.length - 1} more)`);
 
       const titlesList = normalizedServices.map((s) => s.title).join(", ");
+
       const generatedDescription =
         description?.trim() && description.trim().length >= 10
           ? description.trim()
@@ -108,7 +119,6 @@ export const createRequest = async (req, res, next) => {
       });
     }
 
-    // Fallback: direct creation with serviceName + description
     if (!serviceName?.trim() || !description?.trim()) {
       await cleanupUploadedFile(req.file);
       return res.status(400).json({
@@ -138,17 +148,19 @@ export const createRequest = async (req, res, next) => {
     });
   } catch (error) {
     await cleanupUploadedFile(req.file);
+
     if (error.name === "ValidationError") {
       return res.status(400).json({
         success: false,
         message: error.message,
       });
     }
+
     next(error);
   }
 };
 
-// GET /api/requests - Get all requests belonging to the logged-in user
+// GET /api/requests - Get my requests
 export const getMyRequests = async (req, res, next) => {
   try {
     const requests = await ServiceRequest.find({
@@ -165,7 +177,7 @@ export const getMyRequests = async (req, res, next) => {
   }
 };
 
-// GET /api/requests/:id - Get one request by ID
+// GET /api/requests/:id - Get one request
 export const getRequestById = async (req, res, next) => {
   try {
     const request = await findOwnedRequest(req.params.id, req.user._id);
@@ -186,7 +198,7 @@ export const getRequestById = async (req, res, next) => {
   }
 };
 
-// PUT /api/requests/:id - Update an existing request (Pending only)
+// PUT /api/requests/:id - Update request (Pending only)
 export const updateRequest = async (req, res, next) => {
   try {
     const { serviceName, description } = req.body;
@@ -253,7 +265,7 @@ export const updateRequest = async (req, res, next) => {
   }
 };
 
-// PATCH /api/requests/:id/cancel - Cancel a pending request
+// PATCH /api/requests/:id/cancel - Cancel request
 export const cancelRequest = async (req, res, next) => {
   try {
     const request = await findOwnedRequest(req.params.id, req.user._id);
@@ -279,6 +291,37 @@ export const cancelRequest = async (req, res, next) => {
       success: true,
       message: "Request cancelled successfully",
       data: request,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// DELETE /api/requests/:id - Delete request (Pending only)
+export const deleteRequest = async (req, res, next) => {
+  try {
+    const request = await findOwnedRequest(req.params.id, req.user._id);
+
+    if (!request) {
+      return res.status(404).json({
+        success: false,
+        message: "Request not found",
+      });
+    }
+
+    // Only Pending requests can be deleted
+    if (request.status !== "Pending") {
+      return res.status(400).json({
+        success: false,
+        message: "Only pending requests can be deleted",
+      });
+    }
+
+    await request.deleteOne();
+
+    res.status(200).json({
+      success: true,
+      message: "Request deleted successfully",
     });
   } catch (error) {
     next(error);

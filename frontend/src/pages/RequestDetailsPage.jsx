@@ -1,14 +1,17 @@
+
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import api from "../services/api";
 import { requestService } from "../services/requestService";
 
 const resolveImageUrl = (imageUrl) => {
   if (!imageUrl) return "";
   if (/^https?:\/\//i.test(imageUrl)) return imageUrl;
+
   const apiBase = api.defaults.baseURL || "http://localhost:5000/api";
   const backendOrigin = apiBase.replace(/\/api\/?$/, "");
   const normalizedPath = imageUrl.startsWith("/") ? imageUrl : `/${imageUrl}`;
+
   return `${backendOrigin}${normalizedPath}`;
 };
 
@@ -23,12 +26,13 @@ const STATUS_STYLES = {
 
 export default function RequestDetailsPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
 
   const [request, setRequest] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [confirmingCancel, setConfirmingCancel] = useState(false);
-  const [cancelling, setCancelling] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [actionError, setActionError] = useState("");
 
   useEffect(() => {
@@ -38,7 +42,7 @@ export default function RequestDetailsPage() {
         setRequest(response.data);
       } catch (err) {
         setError(
-          err.response?.data?.message || "Failed to load request details.",
+          err.response?.data?.message || "Failed to load request details."
         );
       } finally {
         setLoading(false);
@@ -48,19 +52,19 @@ export default function RequestDetailsPage() {
     fetchRequest();
   }, [id]);
 
-  const handleCancel = async () => {
-    setCancelling(true);
+  const handleDelete = async () => {
+    setDeleting(true);
     setActionError("");
+
     try {
-      const response = await requestService.cancelRequest(id);
-      setRequest(response.data);
-      setConfirmingCancel(false);
+      await requestService.deleteRequest(id);
+      navigate("/requests");
     } catch (err) {
       setActionError(
-        err.response?.data?.message || "Failed to cancel request.",
+        err.response?.data?.message || "Failed to delete request."
       );
     } finally {
-      setCancelling(false);
+      setDeleting(false);
     }
   };
 
@@ -102,7 +106,10 @@ export default function RequestDetailsPage() {
           marginBottom: "1rem",
         }}
       >
-        <h1 style={{ margin: 0, color: "#1A3E6C" }}>Request Details</h1>
+        <h1 style={{ margin: 0, color: "#1A3E6C" }}>
+          Request Details
+        </h1>
+
         <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
           {request.requestNumber && (
             <span
@@ -119,6 +126,7 @@ export default function RequestDetailsPage() {
               #{request.requestNumber}
             </span>
           )}
+
           <span
             style={{
               backgroundColor: statusStyle.bg,
@@ -135,7 +143,9 @@ export default function RequestDetailsPage() {
         </div>
       </div>
 
-      <h2 style={{ color: "#1A3E6C", marginTop: 0 }}>{request.serviceName}</h2>
+      <h2 style={{ color: "#1A3E6C", marginTop: 0 }}>
+        {request.serviceName}
+      </h2>
 
       <p>
         <strong>Description:</strong> {request.description}
@@ -159,8 +169,10 @@ export default function RequestDetailsPage() {
           <h3 style={{ margin: "0 0 0.75rem", color: "#1A3E6C" }}>
             Included Services ({services.length})
           </h3>
+
           {services.map((srv, idx) => {
             const fee = Number(srv.fee) || 0;
+
             return (
               <div
                 key={`${srv.serviceId}-${idx}`}
@@ -175,23 +187,54 @@ export default function RequestDetailsPage() {
                       : "1px solid #e2e8f0",
                 }}
               >
-                <div>
+                <div style={{ flex: 1 }}>
                   <div style={{ fontWeight: "700", color: "#1A3E6C" }}>
                     {srv.title}
                   </div>
+
                   <div style={{ fontSize: "0.85rem", color: "#64748b" }}>
                     {srv.category || "University Service"}
                     {srv.processingTime
                       ? ` • Ready in ${srv.processingTime}`
                       : ""}
                   </div>
+
+                  {srv.description && (
+                    <p>
+                      <strong>Description:</strong> {srv.description}
+                    </p>
+                  )}
+
+                  {srv.requirements?.length > 0 && (
+                    <div>
+                      <strong>Requirements:</strong>
+                      <ul>
+                        {srv.requirements.map((item, index) => (
+                          <li key={index}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {srv.requiredDocuments?.length > 0 && (
+                    <div>
+                      <strong>Required Documents:</strong>
+                      <ul>
+                        {srv.requiredDocuments.map((item, index) => (
+                          <li key={index}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
+
                 <strong style={{ color: "#1A3E6C" }}>
                   {fee > 0 ? `EGP ${fee.toFixed(2)}` : "FREE"}
                 </strong>
               </div>
             );
           })}
+
           <div
             style={{
               marginTop: "0.75rem",
@@ -224,6 +267,7 @@ export default function RequestDetailsPage() {
           <h3 style={{ margin: "0 0 0.75rem", color: "#1A3E6C" }}>
             Attached Image
           </h3>
+
           <img
             src={uploadedImageUrl}
             alt="Uploaded request attachment"
@@ -241,7 +285,9 @@ export default function RequestDetailsPage() {
       )}
 
       {actionError && (
-        <p style={{ color: "#b91c1c", fontWeight: "600" }}>{actionError}</p>
+        <p style={{ color: "#b91c1c", fontWeight: "600" }}>
+          {actionError}
+        </p>
       )}
 
       {request.status === "Pending" && (
@@ -254,10 +300,10 @@ export default function RequestDetailsPage() {
             marginBottom: "1.25rem",
           }}
         >
-          {!confirmingCancel ? (
+          {!confirmingDelete ? (
             <button
               type="button"
-              onClick={() => setConfirmingCancel(true)}
+              onClick={() => setConfirmingDelete(true)}
               style={{
                 padding: "0.65rem 1.2rem",
                 backgroundColor: "#fef2f2",
@@ -268,17 +314,18 @@ export default function RequestDetailsPage() {
                 cursor: "pointer",
               }}
             >
-              Cancel Request
+              Delete Request
             </button>
           ) : (
             <>
               <span style={{ color: "#991b1b", fontWeight: "600" }}>
-                Are you sure you want to cancel this request?
+                Are you sure you want to delete this request?
               </span>
+
               <button
                 type="button"
-                onClick={handleCancel}
-                disabled={cancelling}
+                onClick={handleDelete}
+                disabled={deleting}
                 style={{
                   padding: "0.6rem 1.1rem",
                   backgroundColor: "#dc2626",
@@ -286,16 +333,17 @@ export default function RequestDetailsPage() {
                   border: "none",
                   borderRadius: "8px",
                   fontWeight: "700",
-                  cursor: cancelling ? "not-allowed" : "pointer",
-                  opacity: cancelling ? 0.7 : 1,
+                  cursor: deleting ? "not-allowed" : "pointer",
+                  opacity: deleting ? 0.7 : 1,
                 }}
               >
-                {cancelling ? "Cancelling..." : "Yes, Cancel"}
+                {deleting ? "Deleting..." : "Yes, Delete"}
               </button>
+
               <button
                 type="button"
-                onClick={() => setConfirmingCancel(false)}
-                disabled={cancelling}
+                onClick={() => setConfirmingDelete(false)}
+                disabled={deleting}
                 style={{
                   padding: "0.6rem 1.1rem",
                   backgroundColor: "#ffffff",
@@ -306,7 +354,7 @@ export default function RequestDetailsPage() {
                   cursor: "pointer",
                 }}
               >
-                Keep Request
+                No, Keep Request
               </button>
             </>
           )}
