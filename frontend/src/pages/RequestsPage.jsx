@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { useAuth } from "../context/AuthCtx";
 import { requestService } from "../services/requestService";
 
 const STATUS_STYLES = {
@@ -25,10 +24,13 @@ const formatDate = (isoString) => {
 };
 
 export default function RequestsPage() {
-  const { user } = useAuth();
   const location = useLocation();
   const justSubmitted = location.state?.justSubmitted || false;
   const submittedNumber = location.state?.requestNumber || "";
+  const submittedCount = Number(location.state?.submittedCount) || 1;
+  const requestNumbers = Array.isArray(location.state?.requestNumbers)
+    ? location.state.requestNumbers
+    : [];
 
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -90,9 +92,20 @@ export default function RequestsPage() {
 
       {justSubmitted && (
         <div style={styles.successBanner}>
-          ✓ Your request{" "}
-          {submittedNumber ? <strong>#{submittedNumber}</strong> : ""} has been
-          submitted and saved to the database!
+          ✓{" "}
+          {submittedCount > 1 ? (
+            <>
+              <strong>{submittedCount}</strong> service requests (
+              {requestNumbers.map((num) => `#${num}`).join(", ")}) have been
+              submitted to Staff!
+            </>
+          ) : (
+            <>
+              Your request{" "}
+              {submittedNumber ? <strong>#{submittedNumber}</strong> : ""} has
+              been submitted to Staff!
+            </>
+          )}
         </div>
       )}
 
@@ -194,6 +207,12 @@ export default function RequestsPage() {
                   </p>
                 )}
 
+                {request.staffNote && (
+                  <div style={styles.staffNoteBox}>
+                    <strong>Staff Note:</strong> {request.staffNote}
+                  </div>
+                )}
+
                 <div style={styles.cardFooter}>
                   <span style={styles.footerInfo}>
                     {services.length > 0
@@ -203,6 +222,12 @@ export default function RequestsPage() {
                           totalFee > 0 ? `EGP ${totalFee.toFixed(2)}` : "FREE"
                         }`
                       : "Service Request"}
+                    {Array.isArray(request.formResponses) &&
+                    request.formResponses.length > 0
+                      ? ` • ${request.formResponses.length} form ${
+                          request.formResponses.length === 1 ? "field" : "fields"
+                        }`
+                      : ""}
                   </span>
 
                   <div style={styles.footerActions}>
@@ -500,5 +525,13 @@ const styles = {
     fontWeight: "700",
     fontSize: "0.95rem",
     textDecoration: "none",
+  },
+  staffNoteBox: {
+    backgroundColor: "#F9F3EB",
+    border: "1px solid #C6D6EC",
+    borderRadius: "8px",
+    padding: "0.55rem 0.85rem",
+    fontSize: "0.88rem",
+    color: "#1A3E6C",
   },
 };

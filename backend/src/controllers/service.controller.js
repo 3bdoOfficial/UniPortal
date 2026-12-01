@@ -3,7 +3,7 @@ import Service from "../models/Service.js";
 
 const ALLOWED_STATUSES = ["active", "draft"];
 const ALLOWED_FIELD_TYPES = ["text", "textarea", "file", "select"];
-const ALLOWED_FILE_EXTENSIONS = ["pdf", "jpg", "jpeg", "png", "webp"];
+const ALLOWED_FILE_EXTENSIONS = ["jpg", "jpeg", "png", "webp"];
 
 const normalizeStringList = (rawList) => {
   const list = Array.isArray(rawList)

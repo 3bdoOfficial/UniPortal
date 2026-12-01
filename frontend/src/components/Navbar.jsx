@@ -159,9 +159,14 @@ export default function Navbar() {
         )}
 
         {user?.role === "staff" && (
-          <PillLink to="/staff/services" variant="soft">
-            Manage Services
-          </PillLink>
+          <>
+            <PillLink to="/staff/services" variant="soft">
+              Manage Services
+            </PillLink>
+            <PillLink to="/staff/requests" variant="soft">
+              Student Requests
+            </PillLink>
+          </>
         )}
 
         {user?.role === "admin" && (

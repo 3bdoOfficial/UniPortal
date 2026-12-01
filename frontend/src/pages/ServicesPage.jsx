@@ -37,8 +37,7 @@ const QUICK_SEARCH_TERMS = [
 ];
 
 /**
- * Integration point for the upcoming Service Details page (for students/public).
- * Once the ServiceDetailsPage route is ready, connect cards to this path.
+ * Path to the Service Details page for students/public.
  */
 const getServiceDetailsPath = (serviceId) => `/services/${serviceId}`;
 
@@ -78,7 +77,6 @@ export default function ServicesPage() {
   );
   const [feeType, setFeeType] = useState("all");
   const [sortBy, setSortBy] = useState("relevance");
-  const [detailsNoticeId, setDetailsNoticeId] = useState(null);
 
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
@@ -248,12 +246,12 @@ export default function ServicesPage() {
             <Plus size={18} />
             <span>Create Service &amp; Fields</span>
           </Link>
-        ) : (
+        ) : user?.role !== "admin" ? (
           <Link to="/cart" className="services-cart-cta">
             <ShoppingCart size={18} />
             <span>View Cart ({cartCount})</span>
           </Link>
-        )}
+        ) : null}
       </header>
 
       {/* Search & Filters Card */}
@@ -477,7 +475,6 @@ export default function ServicesPage() {
                   query.trim() && matchedKeywords.length > 0
                     ? matchedKeywords.slice(0, 3)
                     : (service.keywords || []).slice(0, 3);
-                const isNoticeOpen = detailsNoticeId === serviceId;
                 const isConfirmingDelete = confirmDeleteId === serviceId;
                 const isDeleting = deletingId === serviceId;
 
@@ -634,45 +631,25 @@ export default function ServicesPage() {
                         )}
                       </div>
                     ) : (
-                      <>
                         <div className="catalog-card-actions">
-                          <AddToCartButton
-                            service={service}
-                            style={{ flex: 1 }}
-                          />
+                          {user?.role !== "admin" && (
+                            <AddToCartButton
+                              service={service}
+                              style={{ flex: 1 }}
+                            />
+                          )}
 
-                          {/*
-                            INTEGRATION PLACEHOLDER:
-                            Once the Service Details page (/services/:id) is implemented,
-                            replace this placeholder button with:
-                            <Link to={getServiceDetailsPath(serviceId)} className="details-placeholder-btn">
-                              Details →
-                            </Link>
-                          */}
-                          <button
-                            type="button"
+                          <Link
+                            to={getServiceDetailsPath(serviceId)}
                             className="details-placeholder-btn"
-                            data-service-details-path={getServiceDetailsPath(
-                              serviceId,
-                            )}
-                            title="Service details page will be linked here"
-                            onClick={() =>
-                              setDetailsNoticeId(
-                                isNoticeOpen ? null : serviceId,
-                              )
-                            }
+                            style={{
+                              textDecoration: "none",
+                              ...(user?.role === "admin" ? { flex: 1 } : {}),
+                            }}
                           >
-                            Details
-                          </button>
+                            Details →
+                          </Link>
                         </div>
-
-                        {isNoticeOpen && (
-                          <p className="details-placeholder-note">
-                            Service details page will be linked here soon (
-                            {getServiceDetailsPath(serviceId)}).
-                          </p>
-                        )}
-                      </>
                     )}
                   </article>
                 );

@@ -12,7 +12,9 @@ import ProfilePage from "./pages/ProfilePage";
 import ReviewsPage from "./pages/ReviewsPage";
 import CartPage from "./pages/CartPage";
 import ServicesPage from "./pages/ServicesPage";
+import ServiceDetailsPage from "./pages/ServiceDetailsPage";
 import StaffServicesPage from "./pages/StaffServicesPage";
+import StaffRequestsPage from "./pages/StaffRequestsPage";
 import ServiceBuilderPage from "./pages/ServiceBuilderPage";
 import RequestsPage from "./pages/RequestsPage";
 import RequestDetailsPage from "./pages/RequestDetailsPage";
@@ -29,6 +31,7 @@ export default function App() {
         <Route path="/staff/login" element={<StaffLoginPage />} />
         <Route path="/admin/login" element={<AdminLoginPage />} />
         <Route path="/services" element={<ServicesPage />} />
+        <Route path="/services/:id" element={<ServiceDetailsPage />} />
         <Route path="/cart" element={<CartPage />} />
 
         <Route
@@ -43,7 +46,7 @@ export default function App() {
         <Route
           path="/requests"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={["student"]}>
               <RequestsPage />
             </ProtectedRoute>
           }
@@ -53,7 +56,7 @@ export default function App() {
         <Route
           path="/requests/:id/edit"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={["student"]}>
               <EditRequestPage />
             </ProtectedRoute>
           }
@@ -62,7 +65,7 @@ export default function App() {
         <Route
           path="/requests/:id"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={["student"]}>
               <RequestDetailsPage />
             </ProtectedRoute>
           }
@@ -82,6 +85,15 @@ export default function App() {
           element={
             <ProtectedRoute allowedRoles={["staff"]}>
               <StaffServicesPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/staff/requests"
+          element={
+            <ProtectedRoute allowedRoles={["staff"]}>
+              <StaffRequestsPage />
             </ProtectedRoute>
           }
         />
@@ -125,7 +137,7 @@ export default function App() {
         <Route
           path="/reviews"
           element={
-            <ProtectedRoute allowedRoles={["student", "staff", "admin"]}>
+            <ProtectedRoute allowedRoles={["student"]}>
               <ReviewsPage />
             </ProtectedRoute>
           }

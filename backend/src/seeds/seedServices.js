@@ -24,6 +24,23 @@ const INITIAL_SERVICES = [
       "student status",
       "certificate",
     ],
+    formFields: [
+      {
+        fieldId: "seed_enroll_addressed_to",
+        label: "Addressed To (Entity / Organization)",
+        type: "text",
+        required: true,
+        placeholder: "e.g., Embassy of Germany / National Bank",
+        helpText: "Specify the entity this certificate should be addressed to.",
+      },
+      {
+        fieldId: "seed_enroll_language",
+        label: "Certificate Language",
+        type: "select",
+        required: true,
+        options: ["Arabic", "English"],
+      },
+    ],
   },
   {
     title: "Replacement Student ID Card",
@@ -45,6 +62,23 @@ const INITIAL_SERVICES = [
       "smart card",
       "reissue",
       "student card",
+    ],
+    formFields: [
+      {
+        fieldId: "seed_id_reason",
+        label: "Reason for Replacement",
+        type: "select",
+        required: true,
+        options: ["Lost", "Damaged", "Stolen"],
+      },
+      {
+        fieldId: "seed_id_photo",
+        label: "Personal Photo",
+        type: "file",
+        required: true,
+        helpText: "Upload a recent passport-style photo.",
+        acceptedFileTypes: ["jpg", "jpeg", "png"],
+      },
     ],
   },
   {
@@ -68,6 +102,22 @@ const INITIAL_SERVICES = [
       "sealed envelope",
       "graduate",
     ],
+    formFields: [
+      {
+        fieldId: "seed_transcript_type",
+        label: "Transcript Format",
+        type: "select",
+        required: true,
+        options: ["Official Sealed Hardcopy", "Stamped Digital PDF"],
+      },
+      {
+        fieldId: "seed_transcript_notes",
+        label: "Purpose / Additional Notes",
+        type: "textarea",
+        required: false,
+        placeholder: "Mention if extra sealed copies are needed.",
+      },
+    ],
   },
   {
     title: "Graduation Certificate & Statement",
@@ -89,6 +139,29 @@ const INITIAL_SERVICES = [
       "senior",
       "certificate",
       "bilingual",
+    ],
+    formFields: [
+      {
+        fieldId: "seed_grad_full_name",
+        label: "Full Name (as on National ID)",
+        type: "text",
+        required: true,
+        placeholder: "Enter your full official name",
+      },
+      {
+        fieldId: "seed_grad_language",
+        label: "Document Language",
+        type: "select",
+        required: true,
+        options: ["Arabic", "English", "Both (Arabic & English)"],
+      },
+      {
+        fieldId: "seed_grad_national_id",
+        label: "National ID Copy",
+        type: "file",
+        required: true,
+        acceptedFileTypes: ["jpg", "jpeg", "png"],
+      },
     ],
   },
   {
@@ -112,6 +185,22 @@ const INITIAL_SERVICES = [
       "timetable",
       "free",
     ],
+    formFields: [
+      {
+        fieldId: "seed_petition_type",
+        label: "Petition Type",
+        type: "select",
+        required: true,
+        options: ["Add Course", "Drop Course", "Credit Overload", "Section Transfer"],
+      },
+      {
+        fieldId: "seed_petition_details",
+        label: "Course Codes & Justification",
+        type: "textarea",
+        required: true,
+        placeholder: "List the course code(s), section, and reason for the petition.",
+      },
+    ],
   },
   {
     title: "Exam Grade Review & Appeal",
@@ -133,6 +222,22 @@ const INITIAL_SERVICES = [
       "results",
       "marks",
     ],
+    formFields: [
+      {
+        fieldId: "seed_appeal_course",
+        label: "Course Code & Name",
+        type: "text",
+        required: true,
+        placeholder: "e.g., CS309 - Software Engineering",
+      },
+      {
+        fieldId: "seed_appeal_reason",
+        label: "Appeal Details",
+        type: "textarea",
+        required: true,
+        placeholder: "Describe the exam section or grade discrepancy.",
+      },
+    ],
   },
   {
     title: "Military Education Deferment Letter",
@@ -152,6 +257,22 @@ const INITIAL_SERVICES = [
       "conscription",
       "national service",
       "letter",
+    ],
+    formFields: [
+      {
+        fieldId: "seed_military_nid",
+        label: "National ID Number",
+        type: "text",
+        required: true,
+        placeholder: "14-digit National ID",
+      },
+      {
+        fieldId: "seed_military_doc",
+        label: "Recruitment Form / National ID Scan",
+        type: "file",
+        required: true,
+        acceptedFileTypes: ["jpg", "jpeg", "png"],
+      },
     ],
   },
   {
@@ -173,6 +294,22 @@ const INITIAL_SERVICES = [
       "doctor",
       "healthcare",
       "free",
+    ],
+    formFields: [
+      {
+        fieldId: "seed_medical_action",
+        label: "Request Type",
+        type: "select",
+        required: true,
+        options: ["New Insurance Card", "Annual Renewal", "Lost Card Replacement"],
+      },
+      {
+        fieldId: "seed_medical_photo",
+        label: "Personal Photo",
+        type: "file",
+        required: true,
+        acceptedFileTypes: ["jpg", "jpeg", "png"],
+      },
     ],
   },
   {
@@ -198,6 +335,22 @@ const INITIAL_SERVICES = [
       "facilities",
       "free",
     ],
+    formFields: [
+      {
+        fieldId: "seed_dorm_location",
+        label: "Building & Room Number",
+        type: "text",
+        required: true,
+        placeholder: "e.g., Building B - Room 204",
+      },
+      {
+        fieldId: "seed_dorm_issue",
+        label: "Issue Description",
+        type: "textarea",
+        required: true,
+        placeholder: "Describe the maintenance issue in detail.",
+      },
+    ],
   },
   {
     title: "Classroom & Lab Equipment Maintenance",
@@ -219,6 +372,22 @@ const INITIAL_SERVICES = [
       "facility",
       "equipment",
       "free",
+    ],
+    formFields: [
+      {
+        fieldId: "seed_lab_room",
+        label: "Hall / Lab Code",
+        type: "text",
+        required: true,
+        placeholder: "e.g., Lab 302 / Hall 1",
+      },
+      {
+        fieldId: "seed_lab_issue",
+        label: "Equipment Issue",
+        type: "textarea",
+        required: true,
+        placeholder: "Specify the faulty equipment and problem.",
+      },
     ],
   },
   {
@@ -244,6 +413,22 @@ const INITIAL_SERVICES = [
       "it",
       "free",
     ],
+    formFields: [
+      {
+        fieldId: "seed_it_category",
+        label: "Support Issue Type",
+        type: "select",
+        required: true,
+        options: ["Portal Password Reset", "Student Email Unlock", "eduroam Wi-Fi Access"],
+      },
+      {
+        fieldId: "seed_it_details",
+        label: "Issue Description",
+        type: "textarea",
+        required: true,
+        placeholder: "Provide your university email or error details.",
+      },
+    ],
   },
   {
     title: "Academic Software License Request",
@@ -265,6 +450,22 @@ const INITIAL_SERVICES = [
       "tools",
       "engineering",
       "free",
+    ],
+    formFields: [
+      {
+        fieldId: "seed_software_package",
+        label: "Software Package",
+        type: "select",
+        required: true,
+        options: ["MATLAB", "JetBrains Education", "Microsoft 365", "AutoCAD"],
+      },
+      {
+        fieldId: "seed_software_email",
+        label: "University Email for Activation",
+        type: "text",
+        required: true,
+        placeholder: "student@uniportal.edu",
+      },
     ],
   },
   {
@@ -288,6 +489,22 @@ const INITIAL_SERVICES = [
       "installment",
       "invoice",
     ],
+    formFields: [
+      {
+        fieldId: "seed_finance_semester",
+        label: "Academic Semester / Year",
+        type: "text",
+        required: true,
+        placeholder: "e.g., Fall 2026",
+      },
+      {
+        fieldId: "seed_finance_receipt",
+        label: "Latest Payment Receipt (Optional)",
+        type: "file",
+        required: false,
+        acceptedFileTypes: ["jpg", "jpeg", "png"],
+      },
+    ],
   },
   {
     title: "Official University Hoodie & Apparel",
@@ -308,6 +525,22 @@ const INITIAL_SERVICES = [
       "store",
       "shop",
       "souvenir",
+    ],
+    formFields: [
+      {
+        fieldId: "seed_hoodie_size",
+        label: "Size",
+        type: "select",
+        required: true,
+        options: ["Small (S)", "Medium (M)", "Large (L)", "X-Large (XL)", "XX-Large (XXL)"],
+      },
+      {
+        fieldId: "seed_hoodie_color",
+        label: "Color Preference",
+        type: "select",
+        required: true,
+        options: ["Navy Blue", "Heather Gray", "Cream"],
+      },
     ],
   },
   {
@@ -331,6 +564,15 @@ const INITIAL_SERVICES = [
       "store",
       "uniform",
     ],
+    formFields: [
+      {
+        fieldId: "seed_labcoat_size",
+        label: "Lab Coat Size",
+        type: "select",
+        required: true,
+        options: ["Small (S)", "Medium (M)", "Large (L)", "X-Large (XL)"],
+      },
+    ],
   },
 ];
 
@@ -338,22 +580,39 @@ const seedServices = async () => {
   try {
     await connectDB();
 
-    const existing = await Service.find({}, "title").lean();
-    const existingTitles = new Set(
-      existing.map((item) => item.title.trim().toLowerCase()),
+    const existing = await Service.find({}, "title formFields").lean();
+    const existingByTitle = new Map(
+      existing.map((item) => [item.title.trim().toLowerCase(), item]),
     );
 
     const toInsert = INITIAL_SERVICES.filter(
-      (item) => !existingTitles.has(item.title.trim().toLowerCase()),
+      (item) => !existingByTitle.has(item.title.trim().toLowerCase()),
     );
 
-    if (toInsert.length === 0) {
+    let backfilledCount = 0;
+    for (const item of INITIAL_SERVICES) {
+      const match = existingByTitle.get(item.title.trim().toLowerCase());
+      if (match && (!Array.isArray(match.formFields) || match.formFields.length === 0)) {
+        await Service.updateOne(
+          { _id: match._id },
+          { $set: { formFields: item.formFields } },
+        );
+        backfilledCount += 1;
+      }
+    }
+
+    if (toInsert.length > 0) {
+      await Service.insertMany(toInsert);
+    }
+
+    if (toInsert.length === 0 && backfilledCount === 0) {
       console.log("All initial university services already exist in database.");
       return;
     }
 
-    await Service.insertMany(toInsert);
-    console.log(`Seeded ${toInsert.length} university services successfully.`);
+    console.log(
+      `Seeded ${toInsert.length} new service(s) and updated ${backfilledCount} existing service(s) with default form fields.`,
+    );
   } catch (error) {
     console.error("Services seed failed:", error.message);
     process.exitCode = 1;

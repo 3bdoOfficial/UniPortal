@@ -4,6 +4,7 @@ import { User, Student } from "../models/index.js";
 import { JWT_SECRET, JWT_EXPIRES_IN } from "../config/env.js";
 import {
   EMAIL_RE,
+  STUDENT_ID_RE,
   isValidPhone,
   validateLettersText,
   validateBaseAccountFields,
@@ -42,7 +43,11 @@ export const register = async (req, res, next) => {
         "Please provide a valid phone number (7-15 digits, optional country code).";
     }
 
-    if (!studentId?.trim()) errors.studentId = "Student ID is required.";
+    if (!studentId?.trim()) {
+      errors.studentId = "Student ID is required.";
+    } else if (!STUDENT_ID_RE.test(studentId.trim())) {
+      errors.studentId = "Student ID must be exactly 7 digits.";
+    }
 
     const facultyErr = validateLettersText(faculty, "Faculty", 100, true);
     if (facultyErr) errors.faculty = facultyErr;

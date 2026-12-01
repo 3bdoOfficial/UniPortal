@@ -1,19 +1,7 @@
-
 import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
-import api from "../services/api";
 import { requestService } from "../services/requestService";
-
-const resolveImageUrl = (imageUrl) => {
-  if (!imageUrl) return "";
-  if (/^https?:\/\//i.test(imageUrl)) return imageUrl;
-
-  const apiBase = api.defaults.baseURL || "http://localhost:5000/api";
-  const backendOrigin = apiBase.replace(/\/api\/?$/, "");
-  const normalizedPath = imageUrl.startsWith("/") ? imageUrl : `/${imageUrl}`;
-
-  return `${backendOrigin}${normalizedPath}`;
-};
+import { resolveImageUrl } from "../utils/imageUrl";
 
 const STATUS_STYLES = {
   Pending: { bg: "#fef3c7", color: "#92400e", border: "#fde68a" },
@@ -42,7 +30,7 @@ export default function RequestDetailsPage() {
         setRequest(response.data);
       } catch (err) {
         setError(
-          err.response?.data?.message || "Failed to load request details."
+          err.response?.data?.message || "Failed to load request details.",
         );
       } finally {
         setLoading(false);
@@ -61,7 +49,7 @@ export default function RequestDetailsPage() {
       navigate("/requests");
     } catch (err) {
       setActionError(
-        err.response?.data?.message || "Failed to delete request."
+        err.response?.data?.message || "Failed to delete request.",
       );
     } finally {
       setDeleting(false);
@@ -81,6 +69,9 @@ export default function RequestDetailsPage() {
   }
 
   const services = Array.isArray(request.services) ? request.services : [];
+  const formResponses = Array.isArray(request.formResponses)
+    ? request.formResponses
+    : [];
   const totalFee = Number(request.totalFee) || 0;
   const statusStyle = STATUS_STYLES[request.status] || STATUS_STYLES.Pending;
   const uploadedImageUrl = resolveImageUrl(request.imageUrl);
@@ -106,9 +97,7 @@ export default function RequestDetailsPage() {
           marginBottom: "1rem",
         }}
       >
-        <h1 style={{ margin: 0, color: "#1A3E6C" }}>
-          Request Details
-        </h1>
+        <h1 style={{ margin: 0, color: "#1A3E6C" }}>Request Details</h1>
 
         <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
           {request.requestNumber && (
@@ -143,9 +132,7 @@ export default function RequestDetailsPage() {
         </div>
       </div>
 
-      <h2 style={{ color: "#1A3E6C", marginTop: 0 }}>
-        {request.serviceName}
-      </h2>
+      <h2 style={{ color: "#1A3E6C", marginTop: 0 }}>{request.serviceName}</h2>
 
       <p>
         <strong>Description:</strong> {request.description}
@@ -155,6 +142,36 @@ export default function RequestDetailsPage() {
         <strong>Created At:</strong>{" "}
         {new Date(request.createdAt).toLocaleString()}
       </p>
+
+      {request.staffNote && (
+        <div
+          style={{
+            backgroundColor: "#F9F3EB",
+            border: "1px solid #C6D6EC",
+            borderLeft: "4px solid #1A3E6C",
+            borderRadius: "10px",
+            padding: "0.95rem 1.15rem",
+            margin: "1rem 0",
+            color: "#1A3E6C",
+          }}
+        >
+          <div style={{ fontWeight: "800", marginBottom: "0.25rem" }}>
+            Staff Review Note
+          </div>
+          <div>{request.staffNote}</div>
+          {request.reviewedAt && (
+            <div
+              style={{
+                marginTop: "0.35rem",
+                fontSize: "0.82rem",
+                color: "#3D6DA3",
+              }}
+            >
+              Updated on {new Date(request.reviewedAt).toLocaleString()}
+            </div>
+          )}
+        </div>
+      )}
 
       {services.length > 0 && (
         <div
@@ -167,7 +184,7 @@ export default function RequestDetailsPage() {
           }}
         >
           <h3 style={{ margin: "0 0 0.75rem", color: "#1A3E6C" }}>
-            Included Services ({services.length})
+            Service Summary
           </h3>
 
           {services.map((srv, idx) => {
@@ -200,8 +217,8 @@ export default function RequestDetailsPage() {
                   </div>
 
                   {srv.description && (
-                    <p>
-                      <strong>Description:</strong> {srv.description}
+                    <p style={{ margin: "0.35rem 0 0", color: "#475569" }}>
+                      {srv.description}
                     </p>
                   )}
 
@@ -247,9 +264,93 @@ export default function RequestDetailsPage() {
             }}
           >
             <span>Total Fee</span>
-            <span>
-              {totalFee > 0 ? `EGP ${totalFee.toFixed(2)}` : "FREE"}
-            </span>
+            <span>{totalFee > 0 ? `EGP ${totalFee.toFixed(2)}` : "FREE"}</span>
+          </div>
+        </div>
+      )}
+
+      {formResponses.length > 0 && (
+        <div
+          style={{
+            backgroundColor: "#f8fafc",
+            border: "1px solid #e2e8f0",
+            borderRadius: "10px",
+            padding: "1rem 1.25rem",
+            margin: "1.25rem 0",
+          }}
+        >
+          <h3 style={{ margin: "0 0 0.85rem", color: "#1A3E6C" }}>
+            Submitted Form Information ({formResponses.length})
+          </h3>
+
+          <div
+            style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}
+          >
+            {formResponses.map((resp, idx) => {
+              const fileSrc = resolveImageUrl(resp.fileUrl);
+
+              return (
+                <div
+                  key={`${resp.fieldId}-${idx}`}
+                  style={{
+                    backgroundColor: "#ffffff",
+                    border: "1px solid #C6D6EC",
+                    borderRadius: "8px",
+                    padding: "0.85rem 1rem",
+                  }}
+                >
+                  <div
+                    style={{
+                      fontWeight: "700",
+                      color: "#1A3E6C",
+                      marginBottom: "0.35rem",
+                    }}
+                  >
+                    {resp.label}
+                  </div>
+
+                  {resp.type === "file" ? (
+                    fileSrc ? (
+                      <div>
+                        <img
+                          src={fileSrc}
+                          alt={resp.label}
+                          style={{
+                            display: "block",
+                            maxWidth: "100%",
+                            maxHeight: "260px",
+                            objectFit: "contain",
+                            borderRadius: "8px",
+                            border: "1px solid #cbd5e1",
+                            marginBottom: "0.4rem",
+                          }}
+                        />
+                        <a
+                          href={fileSrc}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{
+                            fontSize: "0.85rem",
+                            fontWeight: "700",
+                            color: "#3D6DA3",
+                          }}
+                        >
+                          Open Full Image ({resp.fileName || "Attachment"}) →
+                        </a>
+                      </div>
+                    ) : (
+                      <span style={{ color: "#64748b", fontSize: "0.9rem" }}>
+                        No image attached
+                      </span>
+                    )
+                  ) : (
+                    <div style={{ color: "#334155", whiteSpace: "pre-wrap" }}>
+                      {resp.value || "—"}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
@@ -265,12 +366,12 @@ export default function RequestDetailsPage() {
           }}
         >
           <h3 style={{ margin: "0 0 0.75rem", color: "#1A3E6C" }}>
-            Attached Image
+            Payment Receipt Image
           </h3>
 
           <img
             src={uploadedImageUrl}
-            alt="Uploaded request attachment"
+            alt="Payment receipt attachment"
             style={{
               display: "block",
               maxWidth: "100%",
@@ -285,9 +386,7 @@ export default function RequestDetailsPage() {
       )}
 
       {actionError && (
-        <p style={{ color: "#b91c1c", fontWeight: "600" }}>
-          {actionError}
-        </p>
+        <p style={{ color: "#b91c1c", fontWeight: "600" }}>{actionError}</p>
       )}
 
       {request.status === "Pending" && (

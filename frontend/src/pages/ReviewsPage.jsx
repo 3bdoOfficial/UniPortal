@@ -198,7 +198,7 @@ export default function ReviewsPage() {
     loadReviews();
   }, []);
   
-  const isMine = (review) => String(review.userId) === String(user.id);
+  const isMine = (review) => String(review.userId) === String(user?.id);
 
   const resetForm = () => {
     setRating(0);

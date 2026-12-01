@@ -1,6 +1,41 @@
 import mongoose from "mongoose";
 import { serviceItemSchema } from "./Service.js";
 
+const formResponseSchema = new mongoose.Schema(
+  {
+    fieldId: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    label: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    type: {
+      type: String,
+      enum: ["text", "textarea", "file", "select"],
+      required: true,
+    },
+    value: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    fileUrl: {
+      type: String,
+      default: "",
+    },
+    fileName: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+  },
+  { _id: false },
+);
+
 const serviceRequestSchema = new mongoose.Schema(
   {
     user: {
@@ -31,6 +66,10 @@ const serviceRequestSchema = new mongoose.Schema(
       unique: true,
       sparse: true,
     },
+    service: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Service",
+    },
     serviceName: {
       type: String,
       required: [true, "Service name is required"],
@@ -47,6 +86,10 @@ const serviceRequestSchema = new mongoose.Schema(
     },
     services: {
       type: [serviceItemSchema],
+      default: [],
+    },
+    formResponses: {
+      type: [formResponseSchema],
       default: [],
     },
     imageUrl: {
@@ -69,6 +112,19 @@ const serviceRequestSchema = new mongoose.Schema(
         "Cancelled",
       ],
       default: "Pending",
+    },
+    staffNote: {
+      type: String,
+      trim: true,
+      maxlength: [500, "Staff note cannot exceed 500 characters"],
+      default: "",
+    },
+    reviewedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
+    reviewedAt: {
+      type: Date,
     },
   },
   {

@@ -1,7 +1,12 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthCtx";
 import { authService } from "../services/authService";
+import {
+  validateLettersField,
+  validateEmailField,
+  validatePhoneField,
+} from "../utils/validation";
 
 export default function ProfilePage() {
   const { user, setUser, loading, logoutUser } = useAuth();
@@ -19,25 +24,7 @@ export default function ProfilePage() {
     lastName: "",
     email: "",
     phone: "",
-    faculty: "",
-    department: "",
-    academicYear: "",
   });
-
-  // Load all user data when available
-  useEffect(() => {
-    if (user) {
-      setFormData({
-        firstName: user.firstName || "",
-        lastName: user.lastName || "",
-        email: user.email || "",
-        phone: user.phone || "",
-        faculty: user.faculty || "",
-        department: user.department || "",
-        academicYear: user.academicYear || "",
-      });
-    }
-  }, [user]);
 
   const handleChange = (e) => {
     setFormData((prev) => ({
@@ -46,45 +33,24 @@ export default function ProfilePage() {
     }));
   };
 
-  const validateName = (value, label) => {
-    if (!value) return `${label} is required.`;
-    if (/\d/.test(value))
-      return `${label} cannot contain numbers (letters only).`;
-    if (!/^[A-Za-z\u0600-\u06FF\s'-]+$/.test(value)) {
-      return `${label} can only contain letters.`;
-    }
-    if (value.length < 2 || value.length > 50) {
-      return `${label} must be between 2 and 50 characters.`;
-    }
-    return "";
-  };
-
   const validateEditableFields = () => {
     const first = formData.firstName.trim();
     const last = formData.lastName.trim();
     const email = formData.email.trim();
     const phone = formData.phone.trim();
 
-    const firstError = validateName(first, "First name");
+    const firstError = validateLettersField(first, "First name", 50);
     if (firstError) return firstError;
 
-    const lastError = validateName(last, "Last name");
+    const lastError = validateLettersField(last, "Last name", 50);
     if (lastError) return lastError;
 
-    if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
-      return "Please provide a valid email address.";
-    }
+    const emailError = validateEmailField(email);
+    if (emailError) return emailError;
 
     if (role === "student") {
-      const digits = phone.replace(/\D/g, "");
-      if (
-        !phone &&
-        /^\+?[\d\s()-]+$/.test(phone) &&
-        digits.length > 7 &&
-        digits.length < 15
-      ) {
-        return "Please provide a valid phone number (7-15 digits).";
-      }
+      const phoneError = validatePhoneField(phone);
+      if (phoneError) return phoneError;
     }
 
     return "";
@@ -138,13 +104,10 @@ export default function ProfilePage() {
 
   const handleCancel = () => {
     setFormData({
-      firstName: user.firstName || "",
-      lastName: user.lastName || "",
-      email: user.email || "",
-      phone: user.phone || "",
-      faculty: user.faculty || "",
-      department: user.department || "",
-      academicYear: user.academicYear || "",
+      firstName: user?.firstName || "",
+      lastName: user?.lastName || "",
+      email: user?.email || "",
+      phone: user?.phone || "",
     });
 
     setEditing(false);
@@ -213,17 +176,17 @@ export default function ProfilePage() {
         <h2 style={styles.logo}>UniPortal</h2>
         <p style={styles.sideTitle}>{portalTitle}</p>
 
-        <div style={styles.activeItem}>▣   My Profile</div>
+        <div style={styles.activeItem}>▣ My Profile</div>
 
         {role === "admin" && (
           <Link to="/admin/create-staff" style={styles.sideLink}>
-            ＋   Create Staff
+            ＋ Create Staff
           </Link>
         )}
 
         {user && (
           <button onClick={handleLogout} style={styles.logout}>
-            ↪   Logout
+            ↪ Logout
           </button>
         )}
       </aside>
@@ -259,6 +222,12 @@ export default function ProfilePage() {
                 <button
                   type="button"
                   onClick={() => {
+                    setFormData({
+                      firstName: user.firstName || "",
+                      lastName: user.lastName || "",
+                      email: user.email || "",
+                      phone: user.phone || "",
+                    });
                     setEditing(true);
                     setSuccess("");
                     setError("");
@@ -275,7 +244,7 @@ export default function ProfilePage() {
                 <label style={styles.label}>First Name</label>
                 <input
                   name="firstName"
-                  value={formData.firstName}
+                  value={editing ? formData.firstName : currentUser.firstName}
                   onChange={handleChange}
                   disabled={!editing}
                   placeholder="First Name"
@@ -287,7 +256,7 @@ export default function ProfilePage() {
                 <label style={styles.label}>Last Name</label>
                 <input
                   name="lastName"
-                  value={formData.lastName}
+                  value={editing ? formData.lastName : currentUser.lastName}
                   onChange={handleChange}
                   disabled={!editing}
                   placeholder="Last Name"
@@ -300,7 +269,7 @@ export default function ProfilePage() {
                 <input
                   type="email"
                   name="email"
-                  value={formData.email}
+                  value={editing ? formData.email : currentUser.email}
                   onChange={handleChange}
                   disabled={!editing}
                   placeholder="Email Address"
@@ -314,7 +283,7 @@ export default function ProfilePage() {
                   <input
                     type="tel"
                     name="phone"
-                    value={formData.phone}
+                    value={editing ? formData.phone : currentUser.phone}
                     onChange={handleChange}
                     disabled={!editing}
                     placeholder="Student Phone"
@@ -344,7 +313,7 @@ export default function ProfilePage() {
                 <div>
                   <label style={styles.label}>Faculty</label>
                   <input
-                    value={formData.faculty}
+                    value={currentUser.faculty}
                     placeholder="Faculty Name"
                     disabled
                     style={styles.input}
@@ -354,7 +323,7 @@ export default function ProfilePage() {
                 <div>
                   <label style={styles.label}>Department</label>
                   <input
-                    value={formData.department}
+                    value={currentUser.department}
                     placeholder="Department Name"
                     disabled
                     style={styles.input}
@@ -364,7 +333,7 @@ export default function ProfilePage() {
                 <div>
                   <label style={styles.label}>Academic Year</label>
                   <input
-                    value={formData.academicYear}
+                    value={currentUser.academicYear}
                     placeholder="Academic Year"
                     disabled
                     style={styles.input}
@@ -384,26 +353,6 @@ export default function ProfilePage() {
                   <input
                     value={currentUser.staffId}
                     placeholder="Staff ID"
-                    disabled
-                    style={styles.input}
-                  />
-                </div>
-
-                <div>
-                  <label style={styles.label}>Faculty</label>
-                  <input
-                    value={currentUser.faculty}
-                    placeholder="Faculty Name"
-                    disabled
-                    style={styles.input}
-                  />
-                </div>
-
-                <div>
-                  <label style={styles.label}>Department</label>
-                  <input
-                    value={currentUser.department}
-                    placeholder="Department Name"
                     disabled
                     style={styles.input}
                   />

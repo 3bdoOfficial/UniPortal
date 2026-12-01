@@ -29,12 +29,12 @@ const DEFAULT_CATEGORIES = [
   "University Store",
 ];
 
-const FILE_FORMAT_OPTIONS = ["pdf", "jpg", "jpeg", "png", "webp"];
+const FILE_FORMAT_OPTIONS = ["jpg", "jpeg", "png", "webp"];
 
 const FIELD_TYPE_META = {
   text: { label: "Text Input", icon: Type },
   textarea: { label: "Long Text", icon: AlignLeft },
-  file: { label: "Document Upload", icon: FileUp },
+  file: { label: "Image Upload", icon: FileUp },
   select: { label: "Selection Choice", icon: ListChecks },
 };
 
@@ -46,9 +46,9 @@ const QUICK_PRESETS = [
       type: "file",
       required: true,
       placeholder: "",
-      helpText: "Upload a clear front-and-back photo or PDF of your National ID.",
+      helpText: "Upload a clear photo of your National ID (JPG, PNG, or WEBP).",
       options: [],
-      acceptedFileTypes: ["pdf", "jpg", "png"],
+      acceptedFileTypes: ["jpg", "png", "webp"],
     },
   },
   {
@@ -97,7 +97,7 @@ const createEmptyField = (type = "text") => ({
   placeholder: "",
   helpText: "",
   options: type === "select" ? ["Option 1", "Option 2"] : [],
-  acceptedFileTypes: type === "file" ? ["pdf", "jpg", "png"] : [],
+  acceptedFileTypes: type === "file" ? ["jpg", "png", "webp"] : [],
 });
 
 export default function ServiceBuilderPage() {
@@ -150,7 +150,9 @@ export default function ServiceBuilderPage() {
                   helpText: f.helpText || "",
                   options: Array.isArray(f.options) ? f.options : [],
                   acceptedFileTypes: Array.isArray(f.acceptedFileTypes)
-                    ? f.acceptedFileTypes
+                    ? f.acceptedFileTypes.filter((ext) =>
+                        FILE_FORMAT_OPTIONS.includes(String(ext).toLowerCase()),
+                      )
                     : [],
                 }))
               : [],
@@ -214,7 +216,7 @@ export default function ServiceBuilderPage() {
           updated.options = ["Option 1", "Option 2"];
         }
         if (patch.type === "file" && updated.acceptedFileTypes.length === 0) {
-          updated.acceptedFileTypes = ["pdf", "jpg", "png"];
+          updated.acceptedFileTypes = ["jpg", "png", "webp"];
         }
         return updated;
       }),
@@ -353,7 +355,6 @@ export default function ServiceBuilderPage() {
         setPublishPromptOpen(false);
         navigate(`/staff/services/${created._id}/builder`, {
           replace: true,
-          state: { justCreated: true },
         });
         setFeedback({
           type: "success",
@@ -683,6 +684,27 @@ export default function ServiceBuilderPage() {
                     {validationErrors.description}
                   </span>
                 )}
+              </div>
+
+              <div className="builder-field full-width">
+                <label
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    cursor: "pointer",
+                  }}
+                >
+                  <input
+                    id="bld-popular"
+                    name="popular"
+                    type="checkbox"
+                    style={{ width: "16px", height: "16px" }}
+                    checked={serviceInfo.popular}
+                    onChange={handleServiceInfoChange}
+                  />
+                  <span>Highlight as Popular Service</span>
+                </label>
               </div>
             </div>
           ) : (
@@ -1092,12 +1114,12 @@ export default function ServiceBuilderPage() {
                           size={18}
                           style={{ display: "block", margin: "0 auto 5px" }}
                         />
-                        Upload Document (
+                        Upload Image (
                         {field.acceptedFileTypes.length > 0
                           ? field.acceptedFileTypes
                               .map((e) => e.toUpperCase())
                               .join(", ")
-                          : "PDF, JPG, PNG"}
+                          : "JPG, PNG, WEBP"}
                         )
                       </div>
                     )}

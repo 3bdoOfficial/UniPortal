@@ -48,8 +48,10 @@ const upload = multer({
   storage,
   fileFilter,
   limits: {
-    fileSize: 5 * 1024 * 1024, // 5 MB
+    fileSize: 5 * 1024 * 1024, // 5 MB per image
+    files: 30,
   },
 });
 
 export const uploadRequestImage = upload.single("image");
+export const uploadRequestFiles = upload.any();

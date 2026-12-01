@@ -1,40 +1,34 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { getServiceId, useCart } from "../context/CartCtx";
+import {
+  AlertCircle,
+  CheckCircle2,
+  ClipboardEdit,
+  Trash2,
+} from "lucide-react";
+import ServiceFormModal from "../components/ServiceFormModal";
 import { useAuth } from "../context/AuthCtx";
+import {
+  getServiceCompletionStats,
+  getServiceId,
+  useCart,
+} from "../context/CartCtx";
 import { requestService } from "../services/requestService";
-
-// Sample services used only for quick testing until the Services page is merged
-const SAMPLE_SERVICES = [
-  {
-    id: "srv-enrollment-cert",
-    title: "Enrollment Certificate",
-    category: "Student Affairs",
-    description: "Official proof of current enrollment stamped by the faculty.",
-    processingTime: "2 business days",
-    fee: 50,
-  },
-  {
-    id: "srv-replacement-id",
-    title: "Replacement Student ID Card",
-    category: "ID Services",
-    description: "Re-issue a lost or damaged university student ID card.",
-    processingTime: "3 business days",
-    fee: 100,
-  },
-  {
-    id: "srv-official-transcript",
-    title: "Official Academic Transcript",
-    category: "Registrar",
-    description: "Certified grade record for all completed semesters.",
-    processingTime: "3-5 business days",
-    fee: 75,
-  },
-];
+import { serviceCatalogService } from "../services/serviceCatalogService";
 
 export default function CartPage() {
-  const { cartItems, cartCount, totalFee, addToCart, removeFromCart, clearCart } =
-    useCart();
+  const {
+    cartItems,
+    cartCount,
+    totalFee,
+    formDrafts,
+    areAllCartFormsComplete,
+    removeFromCart,
+    clearCart,
+    syncCartServices,
+    getServiceDraft,
+    updateServiceDraft,
+  } = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -43,6 +37,8 @@ export default function CartPage() {
   const [selectedImage, setSelectedImage] = useState(null);
   const [imagePreview, setImagePreview] = useState("");
   const [imageError, setImageError] = useState("");
+  const [activeModalServiceId, setActiveModalServiceId] = useState(null);
+  const [activeServiceIds, setActiveServiceIds] = useState(null);
   const fileInputRef = useRef(null);
   const previewUrlRef = useRef("");
 
@@ -54,10 +50,26 @@ export default function CartPage() {
     };
   }, []);
 
-  const handleLoadSampleServices = () => {
-    SAMPLE_SERVICES.forEach((srv) => addToCart(srv));
-    if (submitError) setSubmitError("");
-  };
+  // Refresh active service definitions from server so Cart always reflects latest formFields & fees
+  useEffect(() => {
+    if (cartCount === 0) return;
+    let cancelled = false;
+    const refreshServices = async () => {
+      try {
+        const res = await serviceCatalogService.getPublicServices();
+        if (!cancelled && Array.isArray(res?.data)) {
+          syncCartServices(res.data);
+          setActiveServiceIds(new Set(res.data.map((srv) => getServiceId(srv))));
+        }
+      } catch {
+        // Keep cached cart metadata if offline
+      }
+    };
+    refreshServices();
+    return () => {
+      cancelled = true;
+    };
+  }, [cartCount, syncCartServices]);
 
   const clearSelectedImage = () => {
     if (previewUrlRef.current) {
@@ -74,11 +86,9 @@ export default function CartPage() {
 
   const handleImageChange = (e) => {
     const file = e.target.files?.[0];
-
     if (!file) return;
 
     const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-
     if (!allowedTypes.includes(file.type)) {
       setImageError("Please select a JPG, PNG, or WEBP image.");
       e.target.value = "";
@@ -100,11 +110,37 @@ export default function CartPage() {
     setSelectedImage(file);
     setImagePreview(nextPreview);
     setImageError("");
+    if (submitError) setSubmitError("");
   };
 
   const handleRemoveImage = () => {
     clearSelectedImage();
   };
+
+  const isServiceUnavailable = (serviceId) =>
+    activeServiceIds !== null &&
+    /^[a-f\d]{24}$/i.test(String(serviceId || "")) &&
+    !activeServiceIds.has(serviceId);
+
+  const unavailableServices = cartItems.filter((srv) =>
+    isServiceUnavailable(getServiceId(srv)),
+  );
+  const needsPaymentReceipt = totalFee > 0;
+  const isReceiptMissing = needsPaymentReceipt && !selectedImage;
+  const incompleteServices = cartItems.filter(
+    (srv) => !getServiceCompletionStats(srv, getServiceDraft(getServiceId(srv))).isComplete,
+  );
+  const canSubmit =
+    cartCount > 0 &&
+    !submitting &&
+    unavailableServices.length === 0 &&
+    areAllCartFormsComplete &&
+    !isReceiptMissing;
+
+  const activeModalService = activeModalServiceId
+    ? cartItems.find((item) => getServiceId(item) === activeModalServiceId) ||
+      null
+    : null;
 
   const handleSubmitOrder = async () => {
     if (cartCount === 0 || submitting) return;
@@ -114,20 +150,58 @@ export default function CartPage() {
       return;
     }
 
+    if (user.role !== "student") {
+      setSubmitError("Only student accounts can submit service requests.");
+      return;
+    }
+
+    if (unavailableServices.length > 0) {
+      const titles = unavailableServices
+        .map((s) => s.title || "Service")
+        .join(", ");
+      setSubmitError(
+        `The following service(s) are no longer available: ${titles}. Please remove them first.`,
+      );
+      return;
+    }
+
+    if (!areAllCartFormsComplete) {
+      const titles = incompleteServices
+        .map((s) => s.title || "Service")
+        .join(", ");
+      setSubmitError(
+        `Please complete all required fields for: ${titles}.`,
+      );
+      return;
+    }
+
+    if (isReceiptMissing) {
+      setSubmitError(
+        "Please upload the payment receipt image before confirming submission.",
+      );
+      return;
+    }
+
     setSubmitting(true);
     setSubmitError("");
 
     try {
       const response = await requestService.createRequest(
         cartItems,
+        formDrafts,
         selectedImage,
       );
+      const createdList = Array.isArray(response?.data) ? response.data : [];
       clearCart();
       clearSelectedImage();
       navigate("/requests", {
         state: {
           justSubmitted: true,
-          requestNumber: response?.data?.requestNumber,
+          submittedCount: response?.count || createdList.length,
+          requestNumber: createdList[0]?.requestNumber || "",
+          requestNumbers: createdList
+            .map((r) => r.requestNumber)
+            .filter(Boolean),
         },
       });
     } catch (err) {
@@ -150,8 +224,8 @@ export default function CartPage() {
           </span>
         </h1>
         <p style={styles.subtitle}>
-          Gather the university services you need before submitting one combined
-          request.
+          Complete the required fields for each service and upload your payment
+          receipt to send each request to Staff.
         </p>
       </div>
 
@@ -167,23 +241,15 @@ export default function CartPage() {
           </p>
 
           <div style={styles.emptyActions}>
-            <Link to="/" style={styles.primaryBtn}>
-              Back to Home
+            <Link to="/services" style={styles.primaryBtn}>
+              Explore Services
             </Link>
 
-            {user && (
+            {user?.role === "student" && (
               <Link to="/requests" style={styles.secondaryBtn}>
                 View My Requests
               </Link>
             )}
-
-            <button
-              type="button"
-              onClick={handleLoadSampleServices}
-              style={styles.secondaryBtn}
-            >
-              Load Sample Services (Demo)
-            </button>
           </div>
         </div>
       ) : (
@@ -211,9 +277,20 @@ export default function CartPage() {
               const id = getServiceId(service);
               const title = service.title || service.name || "University Service";
               const fee = Number(service.fee ?? service.price) || 0;
+              const stats = getServiceCompletionStats(
+                service,
+                getServiceDraft(id),
+              );
+              const unavailable = isServiceUnavailable(id);
 
               return (
-                <article key={id} style={styles.serviceCard}>
+                <article
+                  key={id}
+                  style={{
+                    ...styles.serviceCard,
+                    ...(unavailable ? { borderColor: "#fca5a5" } : {}),
+                  }}
+                >
                   <div style={styles.cardTopRow}>
                     <h3 style={styles.serviceTitle}>{title}</h3>
 
@@ -229,23 +306,7 @@ export default function CartPage() {
                         title="Remove service"
                         style={styles.trashBtn}
                       >
-                        <svg
-                          width="17"
-                          height="17"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
-                        >
-                          <polyline points="3 6 5 6 21 6" />
-                          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                          <path d="M10 11v6" />
-                          <path d="M14 11v6" />
-                          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                        </svg>
+                        <Trash2 size={17} aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -267,9 +328,72 @@ export default function CartPage() {
                     </div>
                   )}
 
-                  <div style={styles.cardFooterStrip}>
-                    Included in one combined student service request
-                  </div>
+                  {unavailable && (
+                    <div
+                      style={{
+                        backgroundColor: "#fef2f2",
+                        border: "1px solid #fecaca",
+                        color: "#991b1b",
+                        borderRadius: "8px",
+                        padding: "0.55rem 0.85rem",
+                        fontSize: "0.86rem",
+                        fontWeight: "700",
+                      }}
+                    >
+                      This service is currently unavailable (moved to Draft or
+                      deleted). Please remove it before submitting.
+                    </div>
+                  )}
+
+                  {/* Form Fields Status & Floating Modal Trigger */}
+                  {stats.totalFields > 0 ? (
+                    <div style={styles.formActionStrip}>
+                      <div style={styles.formStatusMeta}>
+                        {stats.isComplete ? (
+                          <span style={styles.statusDone}>
+                            <CheckCircle2 size={15} />
+                            <span>
+                              All required fields completed (
+                              {stats.requiredCompleted}/{stats.requiredTotal})
+                            </span>
+                          </span>
+                        ) : (
+                          <span style={styles.statusPending}>
+                            <AlertCircle size={15} />
+                            <span>
+                              {stats.requiredCompleted}/{stats.requiredTotal}{" "}
+                              required fields completed
+                            </span>
+                          </span>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveModalServiceId(id);
+                          if (submitError) setSubmitError("");
+                        }}
+                        style={
+                          stats.isComplete
+                            ? styles.editFieldsBtn
+                            : styles.fillFieldsBtn
+                        }
+                      >
+                        <ClipboardEdit size={15} />
+                        <span>
+                          {stats.isComplete
+                            ? "Review / Edit Fields"
+                            : "Fill Required Fields"}
+                        </span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div style={styles.cardFooterStrip}>
+                      No custom form fields required — will be sent as an
+                      independent request
+                    </div>
+                  )}
                 </article>
               );
             })}
@@ -278,100 +402,111 @@ export default function CartPage() {
           {/* Cart Summary Column */}
           <aside style={styles.summaryColumn}>
             <div style={styles.summaryCard}>
+              <div
+                style={{
+                  backgroundColor: "#FFFFFF",
+                  border: isReceiptMissing
+                    ? "1.5px solid #f59e0b"
+                    : "1px solid #C6D6EC",
+                  borderRadius: "14px",
+                  padding: "1.2rem",
+                }}
+              >
+                <h3 style={{ color: "#1A3E6C", marginTop: 0, marginBottom: "0.4rem" }}>
+                  Payment Receipt{" "}
+                  <span
+                    style={{
+                      fontSize: "0.82rem",
+                      color: needsPaymentReceipt ? "#b45309" : "#64748b",
+                      fontWeight: "700",
+                    }}
+                  >
+                    {needsPaymentReceipt ? "(Required)" : "(Optional)"}
+                  </span>
+                </h3>
 
-<div
-  style={{
-    backgroundColor: "#FFFFFF",
-    border: "1px solid #C6D6EC",
-    borderRadius: "14px",
-    padding: "1.2rem",
-  }}
->
-  <h3 style={{ color: "#1A3E6C", marginTop: 0 }}>
-    Attach an Image (Optional)
-  </h3>
+                <p style={{ color: "#3D6DA3", fontSize: "0.88rem", marginTop: 0 }}>
+                  {needsPaymentReceipt
+                    ? "Upload a clear image of your payment receipt (JPG, PNG, or WEBP, max 5 MB)."
+                    : "All selected services are free. Uploading an image is optional."}
+                </p>
 
-  <p style={{ color: "#3D6DA3", fontSize: "0.9rem" }}>
-    Upload an image related to your service request.
-    Maximum size: 5 MB.
-  </p>
+                {imagePreview && (
+                  <img
+                    src={imagePreview}
+                    alt="Selected payment receipt preview"
+                    style={{
+                      width: "100%",
+                      maxHeight: "220px",
+                      objectFit: "contain",
+                      borderRadius: "10px",
+                      marginBottom: "1rem",
+                    }}
+                  />
+                )}
 
-  {imagePreview && (
-    <img
-      src={imagePreview}
-      alt="Selected image preview"
-      style={{
-        width: "100%",
-        maxHeight: "220px",
-        objectFit: "contain",
-        borderRadius: "10px",
-        marginBottom: "1rem",
-      }}
-    />
-  )}
+                <label
+                  htmlFor="request-image"
+                  style={{
+                    display: "block",
+                    textAlign: "center",
+                    padding: "0.75rem",
+                    backgroundColor: "#F9F3EB",
+                    color: "#1A3E6C",
+                    border: "1px solid #C6D6EC",
+                    borderRadius: "9px",
+                    cursor: "pointer",
+                    fontWeight: "700",
+                  }}
+                >
+                  {imagePreview ? "Change Receipt Image" : "Upload Receipt Image"}
+                </label>
 
-  <label
-    htmlFor="request-image"
-    style={{
-      display: "block",
-      textAlign: "center",
-      padding: "0.75rem",
-      backgroundColor: "#F9F3EB",
-      color: "#1A3E6C",
-      border: "1px solid #C6D6EC",
-      borderRadius: "9px",
-      cursor: "pointer",
-      fontWeight: "700",
-    }}
-  >
-    {imagePreview ? "Change Image" : "Choose Image"}
-  </label>
+                <input
+                  ref={fileInputRef}
+                  id="request-image"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleImageChange}
+                  style={{ display: "none" }}
+                />
 
-  <input
-    ref={fileInputRef}
-    id="request-image"
-    type="file"
-    accept="image/jpeg,image/png,image/webp"
-    onChange={handleImageChange}
-    style={{ display: "none" }}
-  />
+                {imagePreview && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveImage}
+                    style={{
+                      width: "100%",
+                      marginTop: "0.7rem",
+                      padding: "0.65rem",
+                      backgroundColor: "#FFFFFF",
+                      color: "#dc2626",
+                      border: "1px solid #fecaca",
+                      borderRadius: "9px",
+                      cursor: "pointer",
+                      fontWeight: "600",
+                    }}
+                  >
+                    Remove Image
+                  </button>
+                )}
 
-  {imagePreview && (
-    <button
-      type="button"
-      onClick={handleRemoveImage}
-      style={{
-        width: "100%",
-        marginTop: "0.7rem",
-        padding: "0.65rem",
-        backgroundColor: "#FFFFFF",
-        color: "#dc2626",
-        border: "1px solid #fecaca",
-        borderRadius: "9px",
-        cursor: "pointer",
-        fontWeight: "600",
-      }}
-    >
-      Remove Image
-    </button>
-  )}
-
-  {imageError && (
-    <p style={{ color: "#dc2626", fontSize: "0.85rem" }}>
-      {imageError}
-    </p>
-  )}
-</div>
+                {imageError && (
+                  <p style={{ color: "#dc2626", fontSize: "0.85rem", marginBottom: 0 }}>
+                    {imageError}
+                  </p>
+                )}
+              </div>
 
               <div style={styles.summaryHeadingRow}>
-                <h2 style={styles.summaryTitle}>Request Summary</h2>
+                <h2 style={styles.summaryTitle}>Checkout Summary</h2>
                 <span style={styles.summaryItemsPill}>
-                  {cartCount} {cartCount === 1 ? "item" : "items"}
+                  {cartCount} {cartCount === 1 ? "request" : "requests"}
                 </span>
               </div>
 
               <div style={styles.summaryRow}>
-                <span style={styles.summaryLabel}>Selected Services</span>
+                <span style={styles.summaryLabel}>Requests to Submit</span>
                 <span style={styles.summaryValue}>{cartCount}</span>
               </div>
 
@@ -385,6 +520,38 @@ export default function CartPage() {
                 >
                   {totalFee > 0 ? `EGP ${totalFee.toFixed(2)}` : "FREE"}
                 </span>
+              </div>
+
+              {/* Readiness checklist */}
+              <div style={styles.checklistBox}>
+                <div
+                  style={{
+                    ...styles.checkRow,
+                    color: areAllCartFormsComplete ? "#065f46" : "#92400e",
+                  }}
+                >
+                  <span>{areAllCartFormsComplete ? "✓" : "•"}</span>
+                  <span>
+                    {areAllCartFormsComplete
+                      ? "All service required fields completed"
+                      : `${incompleteServices.length} service(s) still missing required fields`}
+                  </span>
+                </div>
+                {needsPaymentReceipt && (
+                  <div
+                    style={{
+                      ...styles.checkRow,
+                      color: selectedImage ? "#065f46" : "#92400e",
+                    }}
+                  >
+                    <span>{selectedImage ? "✓" : "•"}</span>
+                    <span>
+                      {selectedImage
+                        ? "Payment receipt image attached"
+                        : "Payment receipt image required"}
+                    </span>
+                  </div>
+                )}
               </div>
 
               <hr style={styles.divider} />
@@ -403,11 +570,16 @@ export default function CartPage() {
               disabled={submitting}
               style={{
                 ...styles.submitBtn,
+                backgroundColor: canSubmit ? "#1A3E6C" : "#64748b",
                 opacity: submitting ? 0.7 : 1,
                 cursor: submitting ? "not-allowed" : "pointer",
               }}
             >
-              {submitting ? "Submitting..." : "Submit"}
+              {submitting
+                ? "Submitting Requests..."
+                : cartCount > 1
+                  ? `Confirm Payment & Submit (${cartCount} Requests)`
+                  : "Confirm & Submit Request"}
             </button>
 
             {submitError && (
@@ -424,6 +596,19 @@ export default function CartPage() {
             )}
           </aside>
         </div>
+      )}
+
+      {activeModalService && (
+        <ServiceFormModal
+          service={activeModalService}
+          initialValues={getServiceDraft(getServiceId(activeModalService))}
+          onSave={(values) => {
+            updateServiceDraft(getServiceId(activeModalService), values);
+            setActiveModalServiceId(null);
+            if (submitError) setSubmitError("");
+          }}
+          onClose={() => setActiveModalServiceId(null)}
+        />
       )}
     </section>
   );
@@ -611,6 +796,64 @@ const styles = {
     fontSize: "0.85rem",
     fontWeight: "600",
   },
+  formActionStrip: {
+    marginTop: "0.2rem",
+    padding: "0.75rem 0.95rem",
+    backgroundColor: "#f8fafc",
+    border: "1px solid #e2e8f0",
+    borderRadius: "10px",
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: "0.75rem",
+    flexWrap: "wrap",
+  },
+  formStatusMeta: {
+    display: "flex",
+    alignItems: "center",
+  },
+  statusDone: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "0.4rem",
+    color: "#047857",
+    fontSize: "0.87rem",
+    fontWeight: "700",
+  },
+  statusPending: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "0.4rem",
+    color: "#b45309",
+    fontSize: "0.87rem",
+    fontWeight: "700",
+  },
+  fillFieldsBtn: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "0.4rem",
+    padding: "0.52rem 0.95rem",
+    backgroundColor: "#1A3E6C",
+    color: "#ffffff",
+    border: "none",
+    borderRadius: "8px",
+    fontSize: "0.86rem",
+    fontWeight: "700",
+    cursor: "pointer",
+  },
+  editFieldsBtn: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "0.4rem",
+    padding: "0.52rem 0.95rem",
+    backgroundColor: "#ffffff",
+    color: "#1A3E6C",
+    border: "1px solid #C6D6EC",
+    borderRadius: "8px",
+    fontSize: "0.86rem",
+    fontWeight: "700",
+    cursor: "pointer",
+  },
   cardFooterStrip: {
     marginTop: "0.15rem",
     padding: "0.6rem 0.9rem",
@@ -621,7 +864,7 @@ const styles = {
     fontWeight: "500",
   },
   summaryColumn: {
-    flex: "1 1 280px",
+    flex: "1 1 300px",
     display: "flex",
     flexDirection: "column",
     gap: "0.9rem",
@@ -668,6 +911,22 @@ const styles = {
     color: "#1A3E6C",
     fontWeight: "700",
   },
+  checklistBox: {
+    backgroundColor: "#F9F3EB",
+    border: "1px solid #e2d5c1",
+    borderRadius: "10px",
+    padding: "0.7rem 0.85rem",
+    display: "flex",
+    flexDirection: "column",
+    gap: "0.35rem",
+  },
+  checkRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: "0.45rem",
+    fontSize: "0.84rem",
+    fontWeight: "700",
+  },
   divider: {
     border: "none",
     borderTop: "1px dashed #cbd5e1",
@@ -695,7 +954,7 @@ const styles = {
     color: "#ffffff",
     border: "none",
     borderRadius: "12px",
-    fontSize: "1.05rem",
+    fontSize: "1.02rem",
     fontWeight: "700",
   },
   errorBox: {
