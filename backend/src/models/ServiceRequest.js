@@ -50,9 +50,9 @@ const serviceRequestSchema = new mongoose.Schema(
       default: [],
     },
     imageUrl: {
-  type: String,
-  default: "",
-},
+      type: String,
+      default: "",
+    },
     totalFee: {
       type: Number,
       default: 0,
@@ -60,7 +60,14 @@ const serviceRequestSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["Pending", "In Review", "Approved", "Rejected", "Completed", "Cancelled"],
+      enum: [
+        "Pending",
+        "In Review",
+        "Approved",
+        "Rejected",
+        "Completed",
+        "Cancelled",
+      ],
       default: "Pending",
     },
   },

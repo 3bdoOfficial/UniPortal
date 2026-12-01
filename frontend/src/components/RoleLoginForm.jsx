@@ -1,24 +1,34 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { authService } from "../services/authService";
 import { useAuth } from "../context/AuthCtx";
+import AuthSplitShell from "./AuthSplitShell";
 
 export default function RoleLoginForm({
-  title = "Welcome Back",
-  subtitle = "Login to your account",
+  title = "Login",
+  subtitle,
+  emailLabel = "University Email",
+  emailPlaceholder = "Enter your university email",
+  submitLabel = "Log in",
   expectedRole,
   roleMismatchMessage,
   redirectTo = "/profile",
   footer,
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { loginUser } = useAuth();
 
+  const registeredEmail = location.state?.email || "";
+  const registeredSuccess = location.state?.registered || false;
+
   const [formData, setFormData] = useState({
-    email: "",
+    email: registeredEmail,
     password: "",
   });
 
+  const [showPassword, setShowPassword] = useState(false);
+  const [showForgotHint, setShowForgotHint] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -27,6 +37,7 @@ export default function RoleLoginForm({
       ...formData,
       [e.target.name]: e.target.value,
     });
+    if (error) setError("");
   };
 
   const handleSubmit = async (e) => {
@@ -69,140 +80,193 @@ export default function RoleLoginForm({
   };
 
   return (
-    <div style={styles.container}>
-      <div style={styles.card}>
-        <div style={styles.logo}>UniPortal</div>
+    <AuthSplitShell>
+      <div style={styles.formContainer}>
+        <h1 style={styles.title}>{title}</h1>
+        {subtitle && <p style={styles.subtitle}>{subtitle}</p>}
 
-        <h2 style={styles.title}>{title}</h2>
-        <p style={styles.subtitle}>{subtitle}</p>
+        {registeredSuccess && (
+          <div style={styles.successBox}>
+            ✓ Account created successfully! Enter your password to log in.
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} style={styles.form}>
           <div>
-            <label style={styles.label}>Email</label>
+            <label htmlFor="login-email" style={styles.label}>
+              {emailLabel}
+            </label>
             <input
+              id="login-email"
               type="email"
               name="email"
               value={formData.email}
               onChange={handleChange}
-              placeholder="Enter your email"
+              placeholder={emailPlaceholder}
               required
-              style={styles.input}
+              className="uni-auth-input"
             />
           </div>
 
           <div>
-            <label style={styles.label}>Password</label>
-            <input
-              type="password"
-              name="password"
-              value={formData.password}
-              onChange={handleChange}
-              placeholder="Enter your password"
-              required
-              style={styles.input}
-            />
+            <label htmlFor="login-password" style={styles.label}>
+              Password
+            </label>
+            <div style={styles.passwordWrap}>
+              <input
+                id="login-password"
+                type={showPassword ? "text" : "password"}
+                name="password"
+                value={formData.password}
+                onChange={handleChange}
+                placeholder="Enter your password"
+                required
+                className="uni-auth-input"
+                style={{ paddingRight: "3.75rem" }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                style={styles.eyeBtn}
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </div>
+
+            <div style={styles.forgotRow}>
+              <button
+                type="button"
+                onClick={() => setShowForgotHint((prev) => !prev)}
+                style={styles.forgotLink}
+              >
+                Forgot Password?
+              </button>
+            </div>
+
+            {showForgotHint && (
+              <p style={styles.hintText}>
+                Please contact University IT Support to reset your password.
+              </p>
+            )}
           </div>
 
-          {error && <p style={styles.error}>{error}</p>}
+          {error && <div style={styles.error}>{error}</div>}
 
-          <button type="submit" disabled={loading} style={styles.button}>
-            {loading ? "Logging in..." : "Login"}
+          <button
+            type="submit"
+            disabled={loading}
+            className="uni-auth-submit"
+          >
+            {loading ? "Logging in..." : submitLabel}
           </button>
         </form>
 
-        {footer && <div style={styles.footer}>{footer}</div>}
+        {footer && (
+          <div className="uni-auth-footer" style={styles.footer}>
+            {footer}
+          </div>
+        )}
       </div>
-    </div>
+    </AuthSplitShell>
   );
 }
 
 const styles = {
-  container: {
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    minHeight: "75vh",
-    padding: "30px 15px",
-    backgroundColor: "#F9F3EB",
-    borderRadius: "14px",
-  },
-
-  card: {
+  formContainer: {
     width: "100%",
-    maxWidth: "430px",
-    backgroundColor: "#FFFFFF",
-    padding: "35px",
-    borderRadius: "14px",
-    border: "1px solid #C6D6EC",
-    boxShadow: "0 8px 25px rgba(26,62,108,0.08)",
-    boxSizing: "border-box",
+    maxWidth: "330px",
+    margin: "auto",
   },
-
-  logo: {
-    color: "#1A3E6C",
-    fontSize: "24px",
-    fontWeight: "bold",
-    textAlign: "center",
-    marginBottom: "20px",
-  },
-
   title: {
+    margin: "0 0 1.35rem",
     textAlign: "center",
+    fontSize: "2rem",
+    fontWeight: "800",
     color: "#1A3E6C",
-    marginBottom: "8px",
+    letterSpacing: "-0.01em",
   },
-
   subtitle: {
+    margin: "-0.9rem 0 1.4rem",
     textAlign: "center",
+    fontSize: "0.92rem",
     color: "#3D6DA3",
-    marginBottom: "28px",
+    fontWeight: "500",
   },
-
+  successBox: {
+    backgroundColor: "#ecfdf5",
+    border: "1px solid #10b981",
+    color: "#065f46",
+    borderRadius: "10px",
+    padding: "0.65rem 0.9rem",
+    fontSize: "0.85rem",
+    fontWeight: "600",
+    marginBottom: "1rem",
+    textAlign: "center",
+  },
   form: {
     display: "flex",
     flexDirection: "column",
-    gap: "18px",
+    gap: "1.05rem",
   },
-
   label: {
     display: "block",
     color: "#1A3E6C",
-    fontWeight: "600",
-    marginBottom: "7px",
+    fontSize: "0.88rem",
+    fontWeight: "700",
+    marginBottom: "0.4rem",
+    paddingLeft: "0.35rem",
   },
-
-  input: {
-    width: "100%",
-    padding: "12px",
-    border: "1px solid #C6D6EC",
-    borderRadius: "7px",
-    fontSize: "15px",
-    boxSizing: "border-box",
-    backgroundColor: "#F9F3EB",
-    color: "#1A3E6C",
+  passwordWrap: {
+    position: "relative",
   },
-
-  button: {
-    backgroundColor: "#1A3E6C",
-    color: "#FFFFFF",
+  eyeBtn: {
+    position: "absolute",
+    right: "14px",
+    top: "50%",
+    transform: "translateY(-50%)",
+    background: "transparent",
     border: "none",
-    borderRadius: "7px",
-    padding: "13px",
-    fontSize: "16px",
-    fontWeight: "bold",
+    color: "#3D6DA3",
+    fontSize: "0.78rem",
+    fontWeight: "700",
     cursor: "pointer",
   },
-
-  error: {
-    color: "#dc2626",
-    fontSize: "14px",
-    margin: 0,
+  forgotRow: {
+    display: "flex",
+    justifyContent: "flex-end",
+    marginTop: "0.4rem",
+    paddingRight: "0.35rem",
   },
-
+  forgotLink: {
+    background: "transparent",
+    border: "none",
+    padding: 0,
+    color: "#3D6DA3",
+    fontSize: "0.8rem",
+    fontWeight: "600",
+    textDecoration: "underline",
+    cursor: "pointer",
+  },
+  hintText: {
+    margin: "0.4rem 0 0",
+    fontSize: "0.78rem",
+    color: "#3D6DA3",
+    textAlign: "right",
+  },
+  error: {
+    backgroundColor: "#fef2f2",
+    border: "1px solid #fecaca",
+    color: "#991b1b",
+    borderRadius: "10px",
+    padding: "0.65rem 0.9rem",
+    fontSize: "0.85rem",
+    fontWeight: "600",
+  },
   footer: {
     textAlign: "center",
-    marginTop: "22px",
+    marginTop: "1.25rem",
     color: "#3D6DA3",
-    fontSize: "14px",
+    fontSize: "0.88rem",
+    lineHeight: 1.5,
   },
 };
