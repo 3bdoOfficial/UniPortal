@@ -11,6 +11,7 @@ import authRoutes from "./routes/auth.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import reviewRoutes from "./routes/reviews.routes.js";
 import requestRoutes from "./routes/request.routes.js";
+import { uploadDir } from "./middlewares/upload.middleware.js";
 
 const app = express();
 
@@ -22,6 +23,17 @@ app.use(cors({
 
 app.use(express.json());
 
+// إتاحة ملفات الصور المرفوعة للعرض من الواجهة الأمامية
+app.use(
+  "/uploads",
+  express.static(uploadDir, {
+    setHeaders: (res) => {
+      res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    },
+  }),
+);
+
+// أثناء التطوير طباعة سجل الطلبات في الـ Terminal
 if (NODE_ENV === "development") {
   app.use(morgan("dev"));
 }
@@ -37,7 +49,6 @@ app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/requests", requestRoutes);
-
 
 app.use(notFound);
 app.use(errorHandler);

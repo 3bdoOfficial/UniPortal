@@ -1,5 +1,15 @@
+import fs from "fs/promises";
 import mongoose from "mongoose";
 import ServiceRequest from "../models/ServiceRequest.js";
+
+const cleanupUploadedFile = async (file) => {
+  if (!file?.path) return;
+  try {
+    await fs.unlink(file.path);
+  } catch {
+    // Ignore cleanup errors if the file was already removed
+  }
+};
 
 const buildRequestNumber = () => {
   const timePart = Date.now().toString().slice(-6);
@@ -15,7 +25,19 @@ const findOwnedRequest = async (id, userId) => {
 // POST /api/requests - Submit selected services from Cart (or single request)
 export const createRequest = async (req, res, next) => {
   try {
-    const { services, serviceName, description } = req.body;
+    let { services, serviceName, description } = req.body || {};
+
+    if (typeof services === "string") {
+      try {
+        services = JSON.parse(services);
+      } catch {
+        await cleanupUploadedFile(req.file);
+        return res.status(400).json({
+          success: false,
+          message: "Invalid services data.",
+        });
+      }
+    }
 
     // Support submitting an array of services from Cart
     if (Array.isArray(services) && services.length > 0) {
@@ -29,6 +51,7 @@ export const createRequest = async (req, res, next) => {
         const title = String(item?.title || item?.name || "").trim();
 
         if (!serviceId || !title) {
+          await cleanupUploadedFile(req.file);
           return res.status(400).json({
             success: false,
             message: "Each selected service must include an id and a title.",
@@ -73,6 +96,7 @@ export const createRequest = async (req, res, next) => {
         serviceName: generatedServiceName.slice(0, 200),
         description: generatedDescription.slice(0, 1000),
         services: normalizedServices,
+        imageUrl: req.file ? `/uploads/${req.file.filename}` : "",
         totalFee,
         status: "Pending",
       });
@@ -86,6 +110,7 @@ export const createRequest = async (req, res, next) => {
 
     // Fallback: direct creation with serviceName + description
     if (!serviceName?.trim() || !description?.trim()) {
+      await cleanupUploadedFile(req.file);
       return res.status(400).json({
         success: false,
         message: "Please select at least one service before submitting.",
@@ -101,6 +126,7 @@ export const createRequest = async (req, res, next) => {
       serviceName: serviceName.trim(),
       description: description.trim(),
       services: [],
+      imageUrl: req.file ? `/uploads/${req.file.filename}` : "",
       totalFee: 0,
       status: "Pending",
     });
@@ -111,6 +137,7 @@ export const createRequest = async (req, res, next) => {
       data: created,
     });
   } catch (error) {
+    await cleanupUploadedFile(req.file);
     if (error.name === "ValidationError") {
       return res.status(400).json({
         success: false,

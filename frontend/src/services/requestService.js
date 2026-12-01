@@ -2,10 +2,23 @@ import api from "./api";
 
 export const requestService = {
   // Submit selected services from Cart
-  createRequest: async (services) => {
-    const response = await api.post("/requests", { services });
-    return response.data;
-  },
+ createRequest: async (services, image) => {
+  const formData = new FormData();
+
+  formData.append("services", JSON.stringify(services));
+
+  if (image) {
+    formData.append("image", image);
+  }
+
+  const response = await api.post("/requests", formData, {
+    headers: {
+      "Content-Type": undefined,
+    },
+  });
+
+  return response.data;
+},
 
   // Get all requests of the logged-in user
   getMyRequests: async () => {

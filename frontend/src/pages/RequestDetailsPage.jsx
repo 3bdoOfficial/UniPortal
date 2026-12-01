@@ -1,6 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import api from "../services/api";
 import { requestService } from "../services/requestService";
+
+const resolveImageUrl = (imageUrl) => {
+  if (!imageUrl) return "";
+  if (/^https?:\/\//i.test(imageUrl)) return imageUrl;
+  const apiBase = api.defaults.baseURL || "http://localhost:5000/api";
+  const backendOrigin = apiBase.replace(/\/api\/?$/, "");
+  const normalizedPath = imageUrl.startsWith("/") ? imageUrl : `/${imageUrl}`;
+  return `${backendOrigin}${normalizedPath}`;
+};
 
 const STATUS_STYLES = {
   Pending: { bg: "#fef3c7", color: "#92400e", border: "#fde68a" },
@@ -69,6 +79,7 @@ export default function RequestDetailsPage() {
   const services = Array.isArray(request.services) ? request.services : [];
   const totalFee = Number(request.totalFee) || 0;
   const statusStyle = STATUS_STYLES[request.status] || STATUS_STYLES.Pending;
+  const uploadedImageUrl = resolveImageUrl(request.imageUrl);
 
   return (
     <div
@@ -197,6 +208,35 @@ export default function RequestDetailsPage() {
               {totalFee > 0 ? `EGP ${totalFee.toFixed(2)}` : "FREE"}
             </span>
           </div>
+        </div>
+      )}
+
+      {uploadedImageUrl && (
+        <div
+          style={{
+            backgroundColor: "#f8fafc",
+            border: "1px solid #e2e8f0",
+            borderRadius: "10px",
+            padding: "1rem 1.25rem",
+            margin: "1.25rem 0",
+          }}
+        >
+          <h3 style={{ margin: "0 0 0.75rem", color: "#1A3E6C" }}>
+            Attached Image
+          </h3>
+          <img
+            src={uploadedImageUrl}
+            alt="Uploaded request attachment"
+            style={{
+              display: "block",
+              maxWidth: "100%",
+              maxHeight: "360px",
+              objectFit: "contain",
+              borderRadius: "8px",
+              border: "1px solid #cbd5e1",
+              backgroundColor: "#ffffff",
+            }}
+          />
         </div>
       )}
 

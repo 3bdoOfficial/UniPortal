@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getServiceId, useCart } from "../context/CartCtx";
 import { useAuth } from "../context/AuthCtx";
@@ -40,10 +40,70 @@ export default function CartPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [imagePreview, setImagePreview] = useState("");
+  const [imageError, setImageError] = useState("");
+  const fileInputRef = useRef(null);
+  const previewUrlRef = useRef("");
+
+  useEffect(() => {
+    return () => {
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+      }
+    };
+  }, []);
 
   const handleLoadSampleServices = () => {
     SAMPLE_SERVICES.forEach((srv) => addToCart(srv));
     if (submitError) setSubmitError("");
+  };
+
+  const clearSelectedImage = () => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = "";
+    }
+    setSelectedImage(null);
+    setImagePreview("");
+    setImageError("");
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const handleImageChange = (e) => {
+    const file = e.target.files?.[0];
+
+    if (!file) return;
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!allowedTypes.includes(file.type)) {
+      setImageError("Please select a JPG, PNG, or WEBP image.");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setImageError("Image size must not exceed 5 MB.");
+      e.target.value = "";
+      return;
+    }
+
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+    }
+    const nextPreview = URL.createObjectURL(file);
+    previewUrlRef.current = nextPreview;
+
+    setSelectedImage(file);
+    setImagePreview(nextPreview);
+    setImageError("");
+  };
+
+  const handleRemoveImage = () => {
+    clearSelectedImage();
   };
 
   const handleSubmitOrder = async () => {
@@ -58,8 +118,12 @@ export default function CartPage() {
     setSubmitError("");
 
     try {
-      const response = await requestService.createRequest(cartItems);
+      const response = await requestService.createRequest(
+        cartItems,
+        selectedImage,
+      );
       clearCart();
+      clearSelectedImage();
       navigate("/requests", {
         state: {
           justSubmitted: true,
@@ -134,6 +198,7 @@ export default function CartPage() {
                 type="button"
                 onClick={() => {
                   clearCart();
+                  clearSelectedImage();
                   setSubmitError("");
                 }}
                 style={styles.clearBtn}
@@ -213,6 +278,91 @@ export default function CartPage() {
           {/* Cart Summary Column */}
           <aside style={styles.summaryColumn}>
             <div style={styles.summaryCard}>
+
+<div
+  style={{
+    backgroundColor: "#FFFFFF",
+    border: "1px solid #C6D6EC",
+    borderRadius: "14px",
+    padding: "1.2rem",
+  }}
+>
+  <h3 style={{ color: "#1A3E6C", marginTop: 0 }}>
+    Attach an Image (Optional)
+  </h3>
+
+  <p style={{ color: "#3D6DA3", fontSize: "0.9rem" }}>
+    Upload an image related to your service request.
+    Maximum size: 5 MB.
+  </p>
+
+  {imagePreview && (
+    <img
+      src={imagePreview}
+      alt="Selected image preview"
+      style={{
+        width: "100%",
+        maxHeight: "220px",
+        objectFit: "contain",
+        borderRadius: "10px",
+        marginBottom: "1rem",
+      }}
+    />
+  )}
+
+  <label
+    htmlFor="request-image"
+    style={{
+      display: "block",
+      textAlign: "center",
+      padding: "0.75rem",
+      backgroundColor: "#F9F3EB",
+      color: "#1A3E6C",
+      border: "1px solid #C6D6EC",
+      borderRadius: "9px",
+      cursor: "pointer",
+      fontWeight: "700",
+    }}
+  >
+    {imagePreview ? "Change Image" : "Choose Image"}
+  </label>
+
+  <input
+    ref={fileInputRef}
+    id="request-image"
+    type="file"
+    accept="image/jpeg,image/png,image/webp"
+    onChange={handleImageChange}
+    style={{ display: "none" }}
+  />
+
+  {imagePreview && (
+    <button
+      type="button"
+      onClick={handleRemoveImage}
+      style={{
+        width: "100%",
+        marginTop: "0.7rem",
+        padding: "0.65rem",
+        backgroundColor: "#FFFFFF",
+        color: "#dc2626",
+        border: "1px solid #fecaca",
+        borderRadius: "9px",
+        cursor: "pointer",
+        fontWeight: "600",
+      }}
+    >
+      Remove Image
+    </button>
+  )}
+
+  {imageError && (
+    <p style={{ color: "#dc2626", fontSize: "0.85rem" }}>
+      {imageError}
+    </p>
+  )}
+</div>
+
               <div style={styles.summaryHeadingRow}>
                 <h2 style={styles.summaryTitle}>Request Summary</h2>
                 <span style={styles.summaryItemsPill}>
