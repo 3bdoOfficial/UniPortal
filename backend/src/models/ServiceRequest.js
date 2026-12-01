@@ -1,18 +1,5 @@
 import mongoose from "mongoose";
-
-const serviceItemSchema = new mongoose.Schema(
-  {
-    serviceId: { type: String, required: true, trim: true },
-    title: { type: String, required: true, trim: true },
-    category: { type: String, trim: true, default: "" },
-    description: { type: String, trim: true, default: "" },
-    processingTime: { type: String, trim: true, default: "" },
-    fee: { type: Number, default: 0, min: 0 },
-    requirements: { type: [String], default: [] },
-    requiredDocuments: { type: [String], default: [] },
-  },
-  { _id: false },
-);
+import { serviceItemSchema } from "./Service.js";
 
 const serviceRequestSchema = new mongoose.Schema(
   {
@@ -63,9 +50,9 @@ const serviceRequestSchema = new mongoose.Schema(
       default: [],
     },
     imageUrl: {
-  type: String,
-  default: "",
-},
+      type: String,
+      default: "",
+    },
     totalFee: {
       type: Number,
       default: 0,
@@ -73,7 +60,14 @@ const serviceRequestSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["Pending", "In Review", "Approved", "Rejected", "Completed", "Cancelled"],
+      enum: [
+        "Pending",
+        "In Review",
+        "Approved",
+        "Rejected",
+        "Completed",
+        "Cancelled",
+      ],
       default: "Pending",
     },
   },

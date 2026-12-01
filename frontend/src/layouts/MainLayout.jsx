@@ -4,7 +4,11 @@ import Navbar from "../components/Navbar";
 export default function MainLayout({ children }) {
   const { pathname } = useLocation();
   const isHomePage = pathname === "/";
-  const isWidePage = pathname === "/cart" || pathname.startsWith("/requests");
+  const isWidePage =
+    pathname === "/cart" ||
+    pathname === "/services" ||
+    pathname.startsWith("/staff/") ||
+    pathname.startsWith("/requests");
   const isFullBleedAuth =
     pathname === "/login" ||
     pathname === "/register" ||

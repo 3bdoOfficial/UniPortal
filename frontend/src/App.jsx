@@ -10,6 +10,9 @@ import CreateStaffPage from "./pages/CreateStaffPage";
 import ProfilePage from "./pages/ProfilePage";
 import ReviewsPage from "./pages/ReviewsPage";
 import CartPage from "./pages/CartPage";
+import ServicesPage from "./pages/ServicesPage";
+import StaffServicesPage from "./pages/StaffServicesPage";
+import ServiceBuilderPage from "./pages/ServiceBuilderPage";
 import RequestsPage from "./pages/RequestsPage";
 import RequestDetailsPage from "./pages/RequestDetailsPage";
 import NotFoundPage from "./pages/NotFoundPage";
@@ -23,6 +26,7 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/staff/login" element={<StaffLoginPage />} />
         <Route path="/admin/login" element={<AdminLoginPage />} />
+        <Route path="/services" element={<ServicesPage />} />
         <Route path="/cart" element={<CartPage />} />
 
         <Route
@@ -57,6 +61,33 @@ export default function App() {
           element={
             <ProtectedRoute allowedRoles={["staff"]}>
               <ProfilePage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/staff/services"
+          element={
+            <ProtectedRoute allowedRoles={["staff"]}>
+              <StaffServicesPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/staff/services/new"
+          element={
+            <ProtectedRoute allowedRoles={["staff"]}>
+              <ServiceBuilderPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/staff/services/:id/builder"
+          element={
+            <ProtectedRoute allowedRoles={["staff"]}>
+              <ServiceBuilderPage />
             </ProtectedRoute>
           }
         />
