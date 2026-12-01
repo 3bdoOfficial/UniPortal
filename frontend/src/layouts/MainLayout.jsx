@@ -3,6 +3,7 @@ import Navbar from "../components/Navbar";
 
 export default function MainLayout({ children }) {
   const { pathname } = useLocation();
+  const isHomePage = pathname === "/";
   const isWidePage = pathname === "/cart" || pathname.startsWith("/requests");
   const isFullBleedAuth =
     pathname === "/login" ||
@@ -14,16 +15,30 @@ export default function MainLayout({ children }) {
     <div
       style={{
         minHeight: "100vh",
+        width: "100%",
         backgroundColor: isFullBleedAuth ? "#F9F3EB" : "#f8fafc",
         color: "#0f172a",
+        boxSizing: "border-box",
       }}
     >
       <Navbar />
+
       <main
         style={{
-          maxWidth: isFullBleedAuth ? "100%" : isWidePage ? "1100px" : "860px",
-          margin: isFullBleedAuth ? 0 : "0 auto",
-          padding: isFullBleedAuth ? 0 : "2rem 1.25rem",
+          width: "100%",
+          maxWidth:
+            isFullBleedAuth || isHomePage
+              ? "none"
+              : isWidePage
+                ? "1100px"
+                : "860px",
+          boxSizing: "border-box",
+          margin: isFullBleedAuth || isHomePage ? 0 : "0 auto",
+          padding: isFullBleedAuth
+            ? 0
+            : isHomePage
+              ? "2rem 0"
+              : "2rem 1.25rem",
         }}
       >
         {children}
