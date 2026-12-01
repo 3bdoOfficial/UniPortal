@@ -146,6 +146,7 @@ export default function Navbar() {
       >
         {/* Home دائماً في البداية من اليسار */}
         <PillLink to="/">Home</PillLink>
+        <PillLink to="/services">Services</PillLink>
 
         {/* الروابط الخاصة بالصلاحيات */}
         {user?.role === "student" && (
@@ -155,6 +156,12 @@ export default function Navbar() {
               My Requests
             </PillLink>
           </>
+        )}
+
+        {user?.role === "staff" && (
+          <PillLink to="/staff/services" variant="soft">
+            Manage Services
+          </PillLink>
         )}
 
         {user?.role === "admin" && (

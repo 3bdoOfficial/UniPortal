@@ -39,7 +39,6 @@ export const validateBaseAccountFields = ({
   firstName,
   lastName,
   email,
-  phone,
   password,
 }) => {
   const errors = {};
@@ -51,7 +50,6 @@ export const validateBaseAccountFields = ({
   if (lastNameErr) errors.lastName = lastNameErr;
 
   if (!email?.trim()) errors.email = "Email address is required.";
-  if (!phone?.trim()) errors.phone = "Phone number is required.";
   if (!password) errors.password = "Password is required.";
 
   return errors;

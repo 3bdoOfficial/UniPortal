@@ -64,6 +64,9 @@ export const createRequest = async (req, res, next) => {
         const fee = Math.max(0, Number(item?.fee ?? item?.price) || 0);
 
         normalizedServices.push({
+          ...(mongoose.Types.ObjectId.isValid(serviceId) && {
+            service: serviceId,
+          }),
           serviceId,
           title,
           category: String(item?.category || "").trim(),

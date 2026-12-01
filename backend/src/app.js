@@ -11,6 +11,7 @@ import authRoutes from "./routes/auth.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import reviewRoutes from "./routes/reviews.routes.js";
 import requestRoutes from "./routes/request.routes.js";
+import serviceRoutes from "./routes/service.routes.js";
 import { uploadDir } from "./middlewares/upload.middleware.js";
 
 const app = express();
@@ -49,6 +50,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/requests", requestRoutes);
+app.use("/api/services", serviceRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

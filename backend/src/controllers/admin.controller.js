@@ -1,7 +1,6 @@
 import bcrypt from "bcrypt";
 import { User, Staff } from "../models/index.js";
 import {
-  validateLettersText,
   validateBaseAccountFields,
   validatePassword,
   formatUser,
