@@ -6,8 +6,7 @@ export default function MainLayout({ children }) {
   const { pathname } = useLocation();
 
   const isHomePage = pathname === "/";
-
-  const isFullWidthPage =
+const isFullWidthPage =
     pathname === "/profile" ||
     pathname === "/admin/profile" ||
     pathname === "/staff/profile" ||
@@ -18,7 +17,6 @@ export default function MainLayout({ children }) {
   const isWidePage =
     pathname === "/cart" ||
     pathname.startsWith("/staff/");
-
   const isFullBleedAuth =
     pathname === "/login" ||
     pathname === "/register" ||

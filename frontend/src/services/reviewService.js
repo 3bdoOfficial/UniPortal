@@ -1,8 +1,21 @@
 import api from "./api";
 
 export const reviewService = {
-  getReviews: async () => {
-    const response = await api.get("/reviews");
+  getReviews: async (filters = {}) => {
+    const params = {};
+    if (filters.serviceId) params.serviceId = filters.serviceId;
+    if (filters.serviceRequestId) {
+      params.serviceRequestId = filters.serviceRequestId;
+    }
+
+    const response = await api.get("/reviews", {
+      params: Object.keys(params).length > 0 ? params : undefined,
+    });
+    return response.data;
+  },
+
+  getEligibleRequests: async () => {
+    const response = await api.get("/reviews/eligible");
     return response.data;
   },
 

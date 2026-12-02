@@ -1,6 +1,5 @@
 import mongoose from "mongoose";
 import User from "./User.js";
-import { ACADEMIC_TEXT_RE } from "../utils/userHelpers.js";
 
 const staffSchema = new mongoose.Schema({
   staffId: {

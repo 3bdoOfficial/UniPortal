@@ -20,7 +20,7 @@ export const AuthProvider = ({ children }) => {
         const res = await authService.getProfile();
   const data = res.data || res;
   setUser(data.user || data.data?.user || data);
-      } catch (error) {
+      } catch {
         // إذا كان التوكن منتهي الصلاحية أو غير صالح نمسحه فوراً
         localStorage.removeItem("token");
         setUser(null);
@@ -51,4 +51,5 @@ export const AuthProvider = ({ children }) => {
   );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => useContext(AuthCtx);

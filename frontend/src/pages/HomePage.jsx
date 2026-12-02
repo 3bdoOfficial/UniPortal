@@ -44,21 +44,25 @@ export default function HomePage() {
       icon: BookOpen,
       title: "Academic Services",
       description: "Access academic information and student services.",
+      link: "/services?category=Academic+Services",
     },
     {
       icon: Wrench,
       title: "Maintenance",
       description: "Submit maintenance requests and follow their status.",
+      link: "/services?category=Maintenance",
     },
     {
       icon: ClipboardList,
       title: "Student Requests",
       description: "Create and manage your university requests.",
+      link: "/services",
     },
     {
       icon: ShoppingCart,
       title: "University Store",
       description: "Explore available university products and services.",
+      link: "/services?category=University+Store",
     },
   ];
 
@@ -73,13 +77,13 @@ export default function HomePage() {
       icon: CalendarDays,
       title: "Student Services",
       description: "Explore services",
-      link: "/cart",
+      link: "/services",
     },
     {
       icon: GraduationCap,
       title: "Explore Services",
       description: "Find what you need",
-      link: "/cart",
+      link: "/services",
     },
     {
       icon: UserRound,
@@ -111,7 +115,7 @@ export default function HomePage() {
             and stay updated with the latest news.
           </p>
 
-          <Link to="/cart" className="explore-button">
+          <Link to="/services" className="explore-button">
             Explore Services →
           </Link>
         </div>
@@ -134,7 +138,7 @@ export default function HomePage() {
             Quick Access
           </h2>
 
-          <Link to="/cart" className="view-all">
+          <Link to="/services" className="view-all">
             View All →
           </Link>
         </div>
@@ -211,7 +215,7 @@ export default function HomePage() {
               Popular Services
             </h2>
 
-            <Link to="/cart" className="view-all">
+            <Link to="/services" className="view-all">
               View All →
             </Link>
           </div>
@@ -223,7 +227,7 @@ export default function HomePage() {
 
               return (
                 <Link
-                  to="/cart"
+                  to={service.link}
                   className="service-card"
                   key={index}
                 >
@@ -287,7 +291,7 @@ export default function HomePage() {
 
         <div className="footer-links">
           <Link to="/">Home</Link>
-          <Link to="/cart">Services</Link>
+          <Link to="/services">Services</Link>
           <Link to="/requests">Requests</Link>
           <Link to="/profile">Profile</Link>
         </div>

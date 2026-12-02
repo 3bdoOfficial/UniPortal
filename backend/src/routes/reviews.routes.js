@@ -1,19 +1,22 @@
 import express from "express";
-
 import {
-  getReviews,
   createReview,
-  updateReview,
   deleteReview,
+  getEligibleReviewRequests,
+  getReviews,
+  updateReview,
 } from "../controllers/reviews.controller.js";
-
-import { protect } from "../middlewares/auth.middleware.js";
+import { authorize, protect } from "../middlewares/auth.middleware.js";
 
 const router = express.Router();
 
-router.get("/", protect, getReviews);
-router.post("/", protect, createReview);
-router.put("/:id", protect, updateReview);
-router.delete("/:id", protect, deleteReview);
+// Public read routes
+router.get("/", getReviews);
+
+// Student-only write & eligibility routes
+router.get("/eligible", protect, authorize("student"), getEligibleReviewRequests);
+router.post("/", protect, authorize("student"), createReview);
+router.put("/:id", protect, authorize("student"), updateReview);
+router.delete("/:id", protect, authorize("student"), deleteReview);
 
 export default router;
