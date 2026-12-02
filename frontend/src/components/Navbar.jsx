@@ -147,13 +147,15 @@ export default function Navbar() {
         {/* Home دائماً في البداية من اليسار */}
         <PillLink to="/">Home</PillLink>
         <PillLink to="/services">Services</PillLink>
-        <PillLink to="/reviews">Reviews</PillLink>
 
         {/* الروابط الخاصة بالصلاحيات */}
         {user?.role === "student" && (
-          <PillLink to="/requests" variant="soft">
-            My Requests
-          </PillLink>
+          <>
+            <PillLink to="/reviews">Reviews</PillLink>
+            <PillLink to="/requests" variant="soft">
+              My Requests
+            </PillLink>
+          </>
         )}
 
         {user?.role === "staff" && (
