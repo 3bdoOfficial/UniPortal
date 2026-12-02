@@ -1,14 +1,22 @@
+
 import { useLocation } from "react-router-dom";
 import Navbar from "../components/Navbar";
 
 export default function MainLayout({ children }) {
   const { pathname } = useLocation();
+
   const isHomePage = pathname === "/";
+const isFullWidthPage =
+    pathname === "/profile" ||
+    pathname === "/admin/profile" ||
+    pathname === "/staff/profile" ||
+    pathname === "/services" ||
+    pathname === "/reviews" ||
+    pathname.startsWith("/requests");
+
   const isWidePage =
     pathname === "/cart" ||
-    pathname === "/services" ||
-    pathname.startsWith("/staff/") ||
-    pathname.startsWith("/requests");
+    pathname.startsWith("/staff/");
   const isFullBleedAuth =
     pathname === "/login" ||
     pathname === "/register" ||
@@ -31,17 +39,20 @@ export default function MainLayout({ children }) {
         style={{
           width: "100%",
           maxWidth:
-            isFullBleedAuth || isHomePage
+            isFullBleedAuth || isHomePage || isFullWidthPage
               ? "none"
               : isWidePage
                 ? "1100px"
                 : "860px",
           boxSizing: "border-box",
-          margin: isFullBleedAuth || isHomePage ? 0 : "0 auto",
+          margin:
+            isFullBleedAuth || isHomePage || isFullWidthPage
+              ? 0
+              : "0 auto",
           padding: isFullBleedAuth
             ? 0
-            : isHomePage
-              ? "2rem 0"
+            : isHomePage || isFullWidthPage
+              ? "1.25rem"
               : "2rem 1.25rem",
         }}
       >

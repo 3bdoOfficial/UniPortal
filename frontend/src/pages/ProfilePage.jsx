@@ -73,7 +73,6 @@ export default function ProfilePage() {
     setSuccess("");
 
     try {
-      // Only send editable personal fields (include phone for students only)
       const payload = {
         firstName: formData.firstName.trim(),
         lastName: formData.lastName.trim(),
@@ -86,7 +85,6 @@ export default function ProfilePage() {
       const data = response.data || response;
       const updatedUser = data.user || data;
 
-      // Preserve academic information if the response does not include it
       const mergedUser = {
         ...user,
         ...updatedUser,
@@ -118,6 +116,7 @@ export default function ProfilePage() {
   const handleLogout = () => {
     const currentRole = user?.role;
     logoutUser();
+
     if (currentRole === "admin") {
       navigate("/admin/login");
     } else if (currentRole === "staff") {
@@ -131,7 +130,6 @@ export default function ProfilePage() {
     return <p style={{ textAlign: "center" }}>Loading profile...</p>;
   }
 
-  // Default values when no user is logged in
   const currentUser = {
     firstName: "",
     lastName: "",
@@ -153,12 +151,14 @@ export default function ProfilePage() {
       : role === "staff"
         ? "STAFF PORTAL"
         : "STUDENT PORTAL";
+
   const accountBadge =
     role === "admin"
       ? "Admin Account"
       : role === "staff"
         ? "Staff Account"
         : "Student Account";
+
   const subheadingText =
     role === "admin"
       ? "Manage your administrator account"
@@ -208,11 +208,13 @@ export default function ProfilePage() {
 
           <div>
             <h2 style={styles.name}>{fullName}</h2>
-            <p style={styles.email}>{currentUser.email || "Student Email"}</p>
+            <p style={styles.email}>
+              {currentUser.email || "Student Email"}
+            </p>
           </div>
         </div>
 
-        <form onSubmit={handleSave}>
+        <form onSubmit={handleSave} style={styles.form}>
           {/* Personal Information */}
           <section style={styles.section}>
             <div style={styles.sectionHeader}>
@@ -363,12 +365,18 @@ export default function ProfilePage() {
 
           {role === "admin" && (
             <section style={styles.section}>
-              <h3 style={styles.sectionTitle}>Administrator Information</h3>
+              <h3 style={styles.sectionTitle}>
+                Administrator Information
+              </h3>
 
               <div style={styles.grid}>
                 <div>
                   <label style={styles.label}>Role</label>
-                  <input value="Administrator" disabled style={styles.input} />
+                  <input
+                    value="Administrator"
+                    disabled
+                    style={styles.input}
+                  />
                 </div>
 
                 {currentUser.adminId && (
@@ -385,11 +393,18 @@ export default function ProfilePage() {
             </section>
           )}
 
-          {error && <p style={styles.error}>{error}</p>}
-          {success && <p style={styles.success}>{success}</p>}
+          {error && (
+            <p style={{ ...styles.error, ...styles.fullRow }}>{error}</p>
+          )}
+
+          {success && (
+            <p style={{ ...styles.success, ...styles.fullRow }}>
+              {success}
+            </p>
+          )}
 
           {user && editing && (
-            <div style={styles.actions}>
+            <div style={{ ...styles.actions, ...styles.fullRow }}>
               <button type="submit" disabled={saving} style={styles.saveButton}>
                 {saving ? "Saving..." : "Save Changes"}
               </button>
@@ -412,8 +427,10 @@ export default function ProfilePage() {
 const styles = {
   page: {
     display: "flex",
-    gap: "25px",
+    gap: "20px",
     minHeight: "650px",
+    width: "100%",
+    boxSizing: "border-box",
     color: "#1A3E6C",
     backgroundColor: "#F9F3EB",
     padding: "15px",
@@ -528,6 +545,7 @@ const styles = {
     justifyContent: "center",
     fontSize: "26px",
     fontWeight: "bold",
+    flexShrink: 0,
   },
 
   name: {
@@ -541,18 +559,34 @@ const styles = {
     margin: "6px 0 0",
   },
 
+  form: {
+    display: "grid",
+    gridTemplateColumns:
+      "repeat(auto-fit, minmax(min(100%, 340px), 1fr))",
+    gap: "15px",
+    alignItems: "stretch",
+  },
+
+  fullRow: {
+    gridColumn: "1 / -1",
+  },
+
   section: {
     backgroundColor: "#FFFFFF",
     border: "1px solid #C6D6EC",
     borderRadius: "12px",
     padding: "22px",
-    marginBottom: "20px",
+    marginBottom: 0,
+    minWidth: 0,
+    height: "100%",
+    boxSizing: "border-box",
   },
 
   sectionHeader: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
+    flexWrap: "wrap",
     gap: "10px",
     marginBottom: "20px",
   },
@@ -565,7 +599,7 @@ const styles = {
 
   grid: {
     display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
+    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))",
     gap: "18px",
   },
 
@@ -599,6 +633,7 @@ const styles = {
 
   actions: {
     display: "flex",
+    flexWrap: "wrap",
     gap: "10px",
     marginBottom: "20px",
   },
