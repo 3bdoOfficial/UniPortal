@@ -16,6 +16,7 @@ const isFullWidthPage =
 
   const isWidePage =
     pathname === "/cart" ||
+    pathname === "/announcements" ||
     pathname.startsWith("/staff/");
   const isFullBleedAuth =
     pathname === "/login" ||

@@ -203,6 +203,11 @@
   gap: 12px;
   padding: 15px 5px;
   border-top: 1px solid #C6D6EC;
+  transition: background-color 0.2s ease;
+}
+
+.announcement-item:hover {
+  background-color: #F9F3EB;
 }
 
 .announcement-dot {
