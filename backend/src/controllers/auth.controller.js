@@ -4,6 +4,7 @@ import { User, Student } from "../models/index.js";
 import { JWT_SECRET, JWT_EXPIRES_IN } from "../config/env.js";
 import {
   EMAIL_RE,
+  STUDENT_ID_RE,
   isValidPhone,
   validateLettersText,
   validateBaseAccountFields,
@@ -32,16 +33,31 @@ export const register = async (req, res, next) => {
       firstName,
       lastName,
       email,
-      phone,
       password,
     });
 
-    if (!studentId?.trim()) errors.studentId = "Student ID is required.";
+    if (!phone?.trim()) {
+      errors.phone = "Phone number is required.";
+    } else if (!isValidPhone(phone.trim())) {
+      errors.phone =
+        "Please provide a valid phone number (7-15 digits, optional country code).";
+    }
+
+    if (!studentId?.trim()) {
+      errors.studentId = "Student ID is required.";
+    } else if (!STUDENT_ID_RE.test(studentId.trim())) {
+      errors.studentId = "Student ID must be exactly 7 digits.";
+    }
 
     const facultyErr = validateLettersText(faculty, "Faculty", 100, true);
     if (facultyErr) errors.faculty = facultyErr;
 
-    const departmentErr = validateLettersText(department, "Department", 100, true);
+    const departmentErr = validateLettersText(
+      department,
+      "Department",
+      100,
+      true,
+    );
     if (departmentErr) errors.department = departmentErr;
 
     if (!academicYear?.trim())
@@ -78,7 +94,9 @@ export const register = async (req, res, next) => {
     }
 
     // 5. التحقق من عدم تكرار الرقم الجامعي
-    const studentIdExists = await Student.findOne({ studentId: cleanStudentId });
+    const studentIdExists = await Student.findOne({
+      studentId: cleanStudentId,
+    });
     if (studentIdExists) {
       return res.status(409).json({
         success: false,
@@ -219,7 +237,7 @@ export const updateProfile = async (req, res, next) => {
       }
     }
 
-    if (phone !== undefined) {
+    if (req.user.role === "student" && phone !== undefined) {
       const val = String(phone).trim();
       if (!val || !isValidPhone(val)) {
         errors.phone =

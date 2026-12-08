@@ -1,6 +1,10 @@
 import mongoose from "mongoose";
 import User from "./User.js";
-import { ACADEMIC_TEXT_RE, isValidPhone } from "../utils/userHelpers.js";
+import {
+  ACADEMIC_TEXT_RE,
+  STUDENT_ID_RE,
+  isValidPhone,
+} from "../utils/userHelpers.js";
 
 const studentSchema = new mongoose.Schema({
   studentId: {
@@ -9,6 +13,7 @@ const studentSchema = new mongoose.Schema({
     unique: true,
     sparse: true,
     trim: true,
+    match: [STUDENT_ID_RE, "Student ID must be exactly 7 digits"],
   },
   faculty: {
     type: String,

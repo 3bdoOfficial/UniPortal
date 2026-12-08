@@ -2,17 +2,37 @@ import mongoose from "mongoose";
 
 const reviewSchema = new mongoose.Schema(
   {
-    
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: [true, "User is required"],
+      index: true,
     },
-    
     reviewerName: {
       type: String,
       required: [true, "Reviewer name is required"],
       trim: true,
+    },
+    serviceRequest: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "ServiceRequest",
+      required: [true, "Service request is required"],
+      unique: true,
+    },
+    service: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Service",
+      index: true,
+    },
+    serviceName: {
+      type: String,
+      required: [true, "Service name is required"],
+      trim: true,
+    },
+    requestNumber: {
+      type: String,
+      trim: true,
+      default: "",
     },
     rating: {
       type: Number,
@@ -32,7 +52,7 @@ const reviewSchema = new mongoose.Schema(
     },
   },
   {
-    timestamps: true, // createdAt و updatedAt 
+    timestamps: true,
   },
 );
 

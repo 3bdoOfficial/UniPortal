@@ -1,4 +1,5 @@
 
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   FileText,
@@ -14,51 +15,75 @@ import {
   History,
   LayoutGrid,
 } from "lucide-react";
+import { announcementService } from "../services/announcementService";
 
 import "./HomePage.css";
 
+const formatShortDate = (isoString) => {
+  if (!isoString) return "";
+  try {
+    return new Date(isoString).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+    });
+  } catch {
+    return "";
+  }
+};
+
 export default function HomePage() {
-  const announcements = [
-    {
-      title: "Registration is Open",
-      description:
-        "Students can now register for the upcoming semester.",
-      date: "University Announcement",
-    },
-    {
-      title: "Exam Schedule",
-      description:
-        "Check the latest updates about examination schedules.",
-      date: "Academic Affairs",
-    },
-    {
-      title: "University Events",
-      description:
-        "Stay updated with the latest university events and activities.",
-      date: "Student Affairs",
-    },
-  ];
+  const [announcements, setAnnouncements] = useState([]);
+  const [announcementsLoading, setAnnouncementsLoading] = useState(true);
+  const [announcementsError, setAnnouncementsError] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadLatestAnnouncements = async () => {
+      try {
+        const res = await announcementService.getAnnouncements({ limit: 3 });
+        if (!cancelled) {
+          setAnnouncements(Array.isArray(res?.data) ? res.data : []);
+        }
+      } catch {
+        if (!cancelled) {
+          setAnnouncementsError(true);
+        }
+      } finally {
+        if (!cancelled) {
+          setAnnouncementsLoading(false);
+        }
+      }
+    };
+    loadLatestAnnouncements();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const services = [
     {
       icon: BookOpen,
       title: "Academic Services",
       description: "Access academic information and student services.",
+      link: "/services?category=Academic+Services",
     },
     {
       icon: Wrench,
       title: "Maintenance",
       description: "Submit maintenance requests and follow their status.",
+      link: "/services?category=Maintenance",
     },
     {
       icon: ClipboardList,
       title: "Student Requests",
       description: "Create and manage your university requests.",
+      link: "/services",
     },
     {
       icon: ShoppingCart,
       title: "University Store",
       description: "Explore available university products and services.",
+      link: "/services?category=University+Store",
     },
   ];
 
@@ -73,13 +98,13 @@ export default function HomePage() {
       icon: CalendarDays,
       title: "Student Services",
       description: "Explore services",
-      link: "/cart",
+      link: "/services",
     },
     {
       icon: GraduationCap,
       title: "Explore Services",
       description: "Find what you need",
-      link: "/cart",
+      link: "/services",
     },
     {
       icon: UserRound,
@@ -111,7 +136,7 @@ export default function HomePage() {
             and stay updated with the latest news.
           </p>
 
-          <Link to="/cart" className="explore-button">
+          <Link to="/services" className="explore-button">
             Explore Services →
           </Link>
         </div>
@@ -134,7 +159,7 @@ export default function HomePage() {
             Quick Access
           </h2>
 
-          <Link to="/cart" className="view-all">
+          <Link to="/services" className="view-all">
             View All →
           </Link>
         </div>
@@ -177,26 +202,57 @@ export default function HomePage() {
               <Megaphone size={21} />
               Latest Announcements
             </h2>
+
+            <Link to="/announcements" className="view-all">
+              View All →
+            </Link>
           </div>
 
           <div className="announcements-list">
 
-            {announcements.map((item, index) => (
-              <div className="announcement-item" key={index}>
+            {announcementsLoading ? (
+              <p style={{ color: "#3D6DA3", fontSize: "13.5px", margin: "8px 0" }}>
+                Loading latest announcements...
+              </p>
+            ) : announcementsError ? (
+              <p style={{ color: "#991b1b", fontSize: "13.5px", margin: "8px 0" }}>
+                Could not load announcements right now.
+              </p>
+            ) : announcements.length === 0 ? (
+              <p style={{ color: "#3D6DA3", fontSize: "13.5px", margin: "8px 0" }}>
+                No announcements have been published yet.
+              </p>
+            ) : (
+              announcements.map((item) => {
+                const snippet =
+                  item.content?.length > 105
+                    ? `${item.content.slice(0, 105).trim()}...`
+                    : item.content;
 
-                <span className="announcement-dot"></span>
+                return (
+                  <Link
+                    to="/announcements"
+                    className="announcement-item"
+                    key={item._id}
+                    style={{ textDecoration: "none" }}
+                  >
+                    <span className="announcement-dot"></span>
 
-                <div className="announcement-content">
-                  <h3>{item.title}</h3>
-                  <p>{item.description}</p>
-                </div>
+                    <div className="announcement-content">
+                      <h3>{item.title}</h3>
+                      <p>{snippet}</p>
+                    </div>
 
-                <span className="announcement-date">
-                  {item.date}
-                </span>
-
-              </div>
-            ))}
+                    <span className="announcement-date">
+                      {item.category}
+                      {item.createdAt
+                        ? ` • ${formatShortDate(item.createdAt)}`
+                        : ""}
+                    </span>
+                  </Link>
+                );
+              })
+            )}
 
           </div>
 
@@ -211,7 +267,7 @@ export default function HomePage() {
               Popular Services
             </h2>
 
-            <Link to="/cart" className="view-all">
+            <Link to="/services" className="view-all">
               View All →
             </Link>
           </div>
@@ -223,7 +279,7 @@ export default function HomePage() {
 
               return (
                 <Link
-                  to="/cart"
+                  to={service.link}
                   className="service-card"
                   key={index}
                 >
@@ -287,7 +343,7 @@ export default function HomePage() {
 
         <div className="footer-links">
           <Link to="/">Home</Link>
-          <Link to="/cart">Services</Link>
+          <Link to="/services">Services</Link>
           <Link to="/requests">Requests</Link>
           <Link to="/profile">Profile</Link>
         </div>

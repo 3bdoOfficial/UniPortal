@@ -9,7 +9,9 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
-    "seed:admin": "node src/seeds/seedAdmin.js"
+    "seed:admin": "node src/seeds/seedAdmin.js",
+    "seed:services": "node src/seeds/seedServices.js",
+    "seed:announcements": "node src/seeds/seedAnnouncements.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

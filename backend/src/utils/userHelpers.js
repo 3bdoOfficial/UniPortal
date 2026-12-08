@@ -2,6 +2,7 @@ export const NAME_RE = /^[A-Za-z\u0600-\u06FF\s'-]+$/;
 export const ACADEMIC_TEXT_RE = /^[A-Za-z\u0600-\u06FF\s&'-]+$/;
 export const EMAIL_RE = /^\S+@\S+\.\S+$/;
 export const PHONE_RE = /^\+?[\d\s()-]+$/;
+export const STUDENT_ID_RE = /^\d{7}$/;
 
 /**
  * Validates that a phone string has valid characters and 7-15 digits.
@@ -39,7 +40,6 @@ export const validateBaseAccountFields = ({
   firstName,
   lastName,
   email,
-  phone,
   password,
 }) => {
   const errors = {};
@@ -50,28 +50,41 @@ export const validateBaseAccountFields = ({
   const lastNameErr = validateLettersText(lastName, "Last name", 50);
   if (lastNameErr) errors.lastName = lastNameErr;
 
-  if (!email?.trim()) errors.email = "Email address is required.";
-  if (!phone?.trim()) errors.phone = "Phone number is required.";
+  const cleanEmail = typeof email === "string" ? email.trim() : "";
+  if (!cleanEmail) {
+    errors.email = "Email address is required.";
+  } else if (!EMAIL_RE.test(cleanEmail)) {
+    errors.email = "Please provide a valid email address.";
+  }
   if (!password) errors.password = "Password is required.";
 
   return errors;
 };
 
 /**
- * Validates password confirmation and minimum length.
+ * Validates password confirmation, minimum length, and letter+number complexity.
  */
 export const validatePassword = (password, confirmPassword) => {
+  if (typeof password !== "string" || password.length < 8) {
+    return {
+      message: "Password must be at least 8 characters.",
+      errors: { password: "Password must be at least 8 characters." },
+    };
+  }
+
+  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    return {
+      message: "Password must include at least one letter and one number.",
+      errors: {
+        password: "Password must include at least one letter and one number.",
+      },
+    };
+  }
+
   if (confirmPassword !== undefined && password !== confirmPassword) {
     return {
       message: "Passwords do not match.",
       errors: { confirmPassword: "Passwords do not match." },
-    };
-  }
-
-  if (password.length < 8) {
-    return {
-      message: "Password must be at least 8 characters.",
-      errors: { password: "Password must be at least 8 characters." },
     };
   }
 

@@ -58,7 +58,8 @@ function PillLink({ to, variant = "soft", children }) {
   );
 }
 
-function PillButton({ onClick, children }) {
+// أيقونة Logout جديدة
+function LogoutIcon({ onClick }) {
   const [hover, setHover] = useState(false);
 
   return (
@@ -66,13 +67,35 @@ function PillButton({ onClick, children }) {
       onClick={onClick}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
+      title="Logout"
       style={{
-        ...pillBase,
-        ...variants.filled,
-        ...(hover ? variants.filledHover : {}),
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        width: "40px",
+        height: "40px",
+        borderRadius: "50%",
+        border: "none",
+        backgroundColor: hover ? "#f0f4f8" : "transparent",
+        color: hover ? "#d32f2f" : NAVY,
+        cursor: "pointer",
+        transition: "all 0.2s ease",
       }}
     >
-      {children}
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+        <polyline points="16 17 21 12 16 7" />
+        <line x1="21" y1="12" x2="9" y2="12" />
+      </svg>
     </button>
   );
 }
@@ -85,8 +108,8 @@ export default function Navbar() {
     user?.role === "admin"
       ? "/admin/profile"
       : user?.role === "staff"
-      ? "/staff/profile"
-      : "/profile";
+        ? "/staff/profile"
+        : "/profile";
 
   return (
     <header
@@ -121,9 +144,40 @@ export default function Navbar() {
           flexWrap: "wrap",
         }}
       >
+        {/* Home دائماً في البداية من اليسار */}
         <PillLink to="/">Home</PillLink>
+        <PillLink to="/services">Services</PillLink>
+        <PillLink to="/announcements">Announcements</PillLink>
         <PillLink to="/reviews">Reviews</PillLink>
 
+        {/* الروابط الخاصة بالصلاحيات */}
+        {user?.role === "student" && (
+          <PillLink to="/requests" variant="soft">
+            My Requests
+          </PillLink>
+        )}
+
+        {user?.role === "staff" && (
+          <>
+            <PillLink to="/staff/services" variant="soft">
+              Manage Services
+            </PillLink>
+            <PillLink to="/staff/requests" variant="soft">
+              Student Requests
+            </PillLink>
+            <PillLink to="/staff/announcements" variant="soft">
+              Manage Announcements
+            </PillLink>
+          </>
+        )}
+
+        {user?.role === "admin" && (
+          <PillLink to="/admin/create-staff" variant="soft">
+            Create Staff
+          </PillLink>
+        )}
+
+        {/* سلة المشتريات تأتي بعد الروابط وقبل البروفايل */}
         {(!user || user.role === "student") && (
           <Link
             to="/cart"
@@ -178,40 +232,19 @@ export default function Navbar() {
           </Link>
         )}
 
+        {/* البروفايل يليه أيقونة تسجيل الخروج */}
         {user ? (
           <>
             <PillLink to={profilePath} variant="soft">
               Profile ({user.firstName})
             </PillLink>
-
-            {user.role === "student" && (
-              <PillLink to="/requests" variant="soft">
-                My Requests
-              </PillLink>
-            )}
-
-            {user.role === "admin" && (
-              <PillLink to="/admin/create-staff" variant="soft">
-                Create Staff
-              </PillLink>
-            )}
-
-            <PillButton onClick={logoutUser}>Logout</PillButton>
+            <LogoutIcon onClick={logoutUser} />
           </>
         ) : (
           <>
             <PillLink to="/login" variant="soft">
-              Student Login
+              Login
             </PillLink>
-
-            <PillLink to="/staff/login" variant="soft">
-              Staff Login
-            </PillLink>
-
-            <PillLink to="/admin/login" variant="soft">
-              Admin Login
-            </PillLink>
-
             <PillLink to="/register" variant="filled">
               Register
             </PillLink>
