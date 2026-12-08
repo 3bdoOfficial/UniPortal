@@ -23,4 +23,23 @@ api.interceptors.request.use(
   (error) => Promise.reject(error),
 );
 
+// Response Interceptor: عند انتهاء أو إبطال الجلسة (401) يمسح التوكن ويبلّغ AuthCtx فوراً
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error.response?.status;
+    const requestUrl = String(error.config?.url || "");
+    const isAuthAttempt =
+      requestUrl.includes("/auth/login") ||
+      requestUrl.includes("/auth/register");
+
+    if (status === 401 && !isAuthAttempt && localStorage.getItem("token")) {
+      localStorage.removeItem("token");
+      window.dispatchEvent(new Event("auth:unauthorized"));
+    }
+
+    return Promise.reject(error);
+  },
+);
+
 export default api;

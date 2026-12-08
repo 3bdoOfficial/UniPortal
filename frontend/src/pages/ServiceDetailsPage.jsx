@@ -11,14 +11,12 @@ import {
   ShoppingCart,
   SlidersHorizontal,
   Sparkles,
-  Star,
   Tag,
   Type,
 } from "lucide-react";
 import AddToCartButton from "../components/AddToCartButton";
 import { useAuth } from "../context/AuthCtx";
 import { getServiceId, useCart } from "../context/CartCtx";
-import { reviewService } from "../services/reviewService";
 import { serviceCatalogService } from "../services/serviceCatalogService";
 
 const FIELD_TYPE_LABELS = {
@@ -34,42 +32,17 @@ export default function ServiceDetailsPage() {
   const { isInCart } = useCart();
 
   const [service, setService] = useState(null);
-  const [reviews, setReviews] = useState([]);
-  const [averageRating, setAverageRating] = useState(0);
-  const [eligibleRequest, setEligibleRequest] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
 
-    const loadDetails = async () => {
+    const loadService = async () => {
       try {
-        const srvRes = await serviceCatalogService.getPublicServiceById(id);
-        if (cancelled) return;
-        const loadedService = srvRes?.data || null;
-        setService(loadedService);
-
-        if (loadedService) {
-          const revRes = await reviewService
-            .getReviews({ serviceId: id })
-            .catch(() => null);
-          if (!cancelled && revRes) {
-            setReviews(Array.isArray(revRes.reviews) ? revRes.reviews : []);
-            setAverageRating(Number(revRes.averageRating) || 0);
-          }
-
-          if (user?.role === "student") {
-            const eligRes = await reviewService
-              .getEligibleRequests()
-              .catch(() => null);
-            if (!cancelled && Array.isArray(eligRes?.data)) {
-              const match = eligRes.data.find(
-                (reqItem) => String(reqItem.serviceId) === String(id),
-              );
-              setEligibleRequest(match || null);
-            }
-          }
+        const res = await serviceCatalogService.getPublicServiceById(id);
+        if (!cancelled) {
+          setService(res?.data || null);
         }
       } catch (err) {
         if (!cancelled) {
@@ -84,11 +57,11 @@ export default function ServiceDetailsPage() {
       }
     };
 
-    loadDetails();
+    loadService();
     return () => {
       cancelled = true;
     };
-  }, [id, user?.role]);
+  }, [id]);
 
   if (loading) {
     return (
@@ -141,15 +114,6 @@ export default function ServiceDetailsPage() {
                 Popular
               </span>
             )}
-
-            <span style={styles.ratingBadge}>
-              <Star size={13} fill="#F5B301" color="#F5B301" />
-              {reviews.length > 0
-                ? `${averageRating} / 5 (${reviews.length} ${
-                    reviews.length === 1 ? "review" : "reviews"
-                  })`
-                : "No reviews yet"}
-            </span>
           </div>
 
           <span style={fee > 0 ? styles.feePaid : styles.feeFree}>
@@ -285,80 +249,6 @@ export default function ServiceDetailsPage() {
           )}
         </div>
       </article>
-
-      {/* Verified Student Reviews for This Service */}
-      <article style={styles.card}>
-        <div style={styles.reviewsHeader}>
-          <div>
-            <h2 style={styles.fieldsTitle}>
-              Student Reviews ({reviews.length})
-            </h2>
-            <p style={styles.reviewsSub}>
-              Only students whose request was Approved or Completed can review
-              this service.
-            </p>
-          </div>
-
-          <Link to="/reviews" style={styles.viewAllLink}>
-            View All Reviews →
-          </Link>
-        </div>
-
-        {eligibleRequest && (
-          <div style={styles.eligibleBanner}>
-            <span>
-              Your request{" "}
-              {eligibleRequest.requestNumber
-                ? `#${eligibleRequest.requestNumber}`
-                : ""}{" "}
-              is <strong>{eligibleRequest.status}</strong> — you can rate this
-              service!
-            </span>
-            <Link
-              to={`/reviews?requestId=${eligibleRequest._id}`}
-              style={styles.primaryLinkBtn}
-            >
-              Write a Review →
-            </Link>
-          </div>
-        )}
-
-        {reviews.length === 0 ? (
-          <p style={styles.noFieldsText}>
-            No reviews have been submitted for this service yet.
-          </p>
-        ) : (
-          <div style={styles.reviewsList}>
-            {reviews.map((rev) => (
-              <div key={rev.id} style={styles.reviewItem}>
-                <div style={styles.reviewTop}>
-                  <div>
-                    <strong style={{ color: "#1A3E6C" }}>
-                      {rev.reviewerName}
-                    </strong>
-                    {rev.requestNumber && (
-                      <span style={styles.reqChip}>#{rev.requestNumber}</span>
-                    )}
-                  </div>
-
-                  <span style={{ color: "#F5B301", fontSize: "1.05rem" }}>
-                    {"★".repeat(rev.rating)}
-                    <span style={{ color: "#cbd5e1" }}>
-                      {"★".repeat(5 - rev.rating)}
-                    </span>
-                  </span>
-                </div>
-
-                <p style={styles.reviewComment}>{rev.comment}</p>
-
-                <span style={styles.reviewDate}>
-                  {new Date(rev.createdAt).toLocaleDateString("en-CA")}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-      </article>
     </section>
   );
 }
@@ -435,18 +325,6 @@ const styles = {
     backgroundColor: "#F9F3EB",
     color: "#1A3E6C",
     border: "1px solid #C6D6EC",
-    padding: "0.3rem 0.75rem",
-    borderRadius: "999px",
-    fontSize: "0.82rem",
-    fontWeight: "700",
-  },
-  ratingBadge: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "0.35rem",
-    backgroundColor: "#FFF8E1",
-    color: "#92400E",
-    border: "1px solid #FDE68A",
     padding: "0.3rem 0.75rem",
     borderRadius: "999px",
     fontSize: "0.82rem",
@@ -639,74 +517,5 @@ const styles = {
     fontWeight: "700",
     textDecoration: "none",
     fontSize: "0.9rem",
-  },
-  reviewsHeader: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    gap: "1rem",
-    flexWrap: "wrap",
-  },
-  reviewsSub: {
-    margin: "0.25rem 0 0",
-    fontSize: "0.86rem",
-    color: "#64748b",
-  },
-  viewAllLink: {
-    color: "#1A3E6C",
-    fontWeight: "700",
-    fontSize: "0.9rem",
-    textDecoration: "none",
-  },
-  eligibleBanner: {
-    backgroundColor: "#ecfdf5",
-    border: "1px solid #6ee7b7",
-    color: "#065f46",
-    borderRadius: "10px",
-    padding: "0.85rem 1rem",
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    flexWrap: "wrap",
-    gap: "0.75rem",
-    fontSize: "0.92rem",
-  },
-  reviewsList: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "0.8rem",
-  },
-  reviewItem: {
-    backgroundColor: "#f8fafc",
-    border: "1px solid #e2e8f0",
-    borderRadius: "10px",
-    padding: "0.95rem 1.1rem",
-  },
-  reviewTop: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    flexWrap: "wrap",
-    gap: "0.5rem",
-    marginBottom: "0.35rem",
-  },
-  reqChip: {
-    marginLeft: "0.5rem",
-    backgroundColor: "#F9F3EB",
-    border: "1px solid #C6D6EC",
-    color: "#1A3E6C",
-    borderRadius: "6px",
-    padding: "1px 6px",
-    fontSize: "0.75rem",
-    fontWeight: "700",
-  },
-  reviewComment: {
-    margin: "0.25rem 0 0.4rem",
-    color: "#334155",
-    lineHeight: 1.5,
-  },
-  reviewDate: {
-    fontSize: "0.78rem",
-    color: "#64748b",
   },
 };

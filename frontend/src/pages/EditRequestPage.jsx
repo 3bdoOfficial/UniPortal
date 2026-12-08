@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { FileUp } from "lucide-react";
 import { requestService } from "../services/requestService";
 import { serviceCatalogService } from "../services/serviceCatalogService";
+import { ProtectedImage } from "../components/ProtectedFile";
 import { resolveImageUrl } from "../utils/imageUrl";
 
 const ALLOWED_IMAGE_MIMES = ["image/jpeg", "image/png", "image/webp"];
@@ -33,7 +34,7 @@ function FileThumb({ file, existingUrl, alt }) {
   if (!src) return null;
 
   return (
-    <img
+    <ProtectedImage
       src={src}
       alt={alt}
       style={{

@@ -43,6 +43,10 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: ["student", "staff", "admin"],
     },
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
   },
   {
     timestamps: true,
