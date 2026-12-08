@@ -291,10 +291,49 @@
   padding: 16px 18px;
   margin-bottom: 18px;
   display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.staff-toolbar-top {
+  display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
+}
+
+.staff-search-wrap {
+  flex: 1 1 320px;
+}
+
+.staff-active-query-bar {
+  padding: 9px 13px;
+  border-radius: 10px;
+  background-color: #f9f3eb;
+  border: 1px solid #e2d5c1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #1a3e6c;
+}
+
+.staff-reset-query-btn {
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid #c6d6ec;
+  background-color: #ffffff;
+  color: #1a3e6c;
+  font-weight: 700;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.staff-reset-query-btn:hover {
+  background-color: #e9eff8;
 }
 
 .staff-search-box {

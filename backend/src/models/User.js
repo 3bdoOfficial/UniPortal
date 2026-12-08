@@ -43,6 +43,11 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: ["student", "staff", "admin"],
     },
+    avatarUrl: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     tokenVersion: {
       type: Number,
       default: 0,

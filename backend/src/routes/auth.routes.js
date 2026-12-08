@@ -6,10 +6,13 @@ import {
   logout,
   getProfile,
   updateProfile,
+  updateProfileAvatar,
+  deleteProfileAvatar,
 } from "../controllers/auth.controller.js";
 
 import { protect } from "../middlewares/auth.middleware.js";
 import { createRateLimiter } from "../middlewares/rateLimit.middleware.js";
+import { uploadProfileAvatar } from "../middlewares/upload.middleware.js";
 
 const router = express.Router();
 
@@ -30,5 +33,7 @@ router.post("/login", loginLimiter, login);
 router.post("/logout", protect, logout);
 router.get("/profile", protect, getProfile);
 router.put("/profile", protect, updateProfile);
+router.put("/profile/avatar", protect, uploadProfileAvatar, updateProfileAvatar);
+router.delete("/profile/avatar", protect, deleteProfileAvatar);
 
 export default router;

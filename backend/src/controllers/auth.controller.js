@@ -3,6 +3,11 @@ import bcrypt from "bcrypt";
 import { User, Student } from "../models/index.js";
 import { JWT_SECRET, JWT_EXPIRES_IN } from "../config/env.js";
 import {
+  deleteCloudinaryAssets,
+  deleteImageByUrl,
+  uploadImageBufferToCloudinary,
+} from "../services/cloudinary.service.js";
+import {
   EMAIL_RE,
   STUDENT_ID_RE,
   isValidPhone,
@@ -293,6 +298,86 @@ export const updateProfile = async (req, res, next) => {
     return res.json({
       success: true,
       message: "Profile updated successfully",
+      user: formatUser(updatedUser),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// PUT /api/auth/profile/avatar - Upload or replace authenticated user's profile photo on Cloudinary
+export const updateProfileAvatar = async (req, res, next) => {
+  let uploadedAvatar = null;
+
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select an image file (JPG, PNG, or WEBP).",
+      });
+    }
+
+    const oldAvatarUrl = req.user.avatarUrl || "";
+    uploadedAvatar = await uploadImageBufferToCloudinary(req.file, "avatars");
+
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user._id,
+      { avatarUrl: uploadedAvatar.url },
+      { new: true, runValidators: true },
+    );
+
+    if (!updatedUser) {
+      await deleteCloudinaryAssets([uploadedAvatar]);
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    if (oldAvatarUrl && oldAvatarUrl !== uploadedAvatar.url) {
+      await deleteImageByUrl(oldAvatarUrl);
+    }
+
+    return res.json({
+      success: true,
+      message: oldAvatarUrl
+        ? "Profile photo updated successfully"
+        : "Profile photo uploaded successfully",
+      user: formatUser(updatedUser),
+    });
+  } catch (error) {
+    if (uploadedAvatar) {
+      await deleteCloudinaryAssets([uploadedAvatar]);
+    }
+    next(error);
+  }
+};
+
+// DELETE /api/auth/profile/avatar - Remove authenticated user's profile photo
+export const deleteProfileAvatar = async (req, res, next) => {
+  try {
+    const oldAvatarUrl = req.user.avatarUrl || "";
+
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user._id,
+      { avatarUrl: "" },
+      { new: true },
+    );
+
+    if (!updatedUser) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    if (oldAvatarUrl) {
+      await deleteImageByUrl(oldAvatarUrl);
+    }
+
+    return res.json({
+      success: true,
+      message: "Profile photo removed successfully",
       user: formatUser(updatedUser),
     });
   } catch (error) {

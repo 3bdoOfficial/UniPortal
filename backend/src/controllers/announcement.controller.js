@@ -1,28 +1,10 @@
-import fs from "fs/promises";
-import path from "path";
 import mongoose from "mongoose";
 import Announcement from "../models/Announcement.js";
-import { uploadDir } from "../middlewares/upload.middleware.js";
-
-const cleanupUploadedFile = async (file) => {
-  if (!file?.path) return;
-  try {
-    await fs.unlink(file.path);
-  } catch {
-    // Ignore cleanup errors if the file was already removed
-  }
-};
-
-const cleanupImageByUrl = async (imageUrl) => {
-  if (!imageUrl || typeof imageUrl !== "string") return;
-  const filename = path.basename(imageUrl);
-  if (!filename) return;
-  try {
-    await fs.unlink(path.join(uploadDir, filename));
-  } catch {
-    // Ignore cleanup errors if the file was already removed
-  }
-};
+import {
+  deleteCloudinaryAssets,
+  deleteImageByUrl,
+  uploadImageBufferToCloudinary,
+} from "../services/cloudinary.service.js";
 
 const parseBoolean = (val) => {
   if (typeof val === "boolean") return val;
@@ -382,12 +364,13 @@ export const getAnnouncementById = async (req, res, next) => {
   }
 };
 
-// POST /api/announcements - Staff creates an announcement (with optional image)
+// POST /api/announcements - Staff creates an announcement (with optional Cloudinary image)
 export const createAnnouncement = async (req, res, next) => {
+  let uploadedImage = null;
+
   try {
     const { errors, data } = validateAnnouncementPayload(req.body);
     if (Object.keys(errors).length > 0) {
-      await cleanupUploadedFile(req.file);
       return res.status(400).json({
         success: false,
         message: Object.values(errors)[0] || "Validation failed",
@@ -395,9 +378,16 @@ export const createAnnouncement = async (req, res, next) => {
       });
     }
 
+    if (req.file) {
+      uploadedImage = await uploadImageBufferToCloudinary(
+        req.file,
+        "announcements",
+      );
+    }
+
     const created = await Announcement.create({
       ...data,
-      imageUrl: req.file ? `/uploads/${req.file.filename}` : "",
+      imageUrl: uploadedImage?.url || "",
       createdBy: req.user._id,
       updatedBy: req.user._id,
     });
@@ -410,7 +400,9 @@ export const createAnnouncement = async (req, res, next) => {
       data: created,
     });
   } catch (error) {
-    await cleanupUploadedFile(req.file);
+    if (uploadedImage) {
+      await deleteCloudinaryAssets([uploadedImage]);
+    }
     if (error.name === "ValidationError") {
       return res.status(400).json({
         success: false,
@@ -423,9 +415,10 @@ export const createAnnouncement = async (req, res, next) => {
 
 // PUT /api/announcements/:id - Staff updates an announcement (and optionally replaces/removes image)
 export const updateAnnouncement = async (req, res, next) => {
+  let uploadedImage = null;
+
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      await cleanupUploadedFile(req.file);
       return res.status(404).json({
         success: false,
         message: "Announcement not found",
@@ -434,7 +427,6 @@ export const updateAnnouncement = async (req, res, next) => {
 
     const announcement = await Announcement.findById(req.params.id);
     if (!announcement) {
-      await cleanupUploadedFile(req.file);
       return res.status(404).json({
         success: false,
         message: "Announcement not found",
@@ -443,7 +435,6 @@ export const updateAnnouncement = async (req, res, next) => {
 
     const { errors, data } = validateAnnouncementPayload(req.body);
     if (Object.keys(errors).length > 0) {
-      await cleanupUploadedFile(req.file);
       return res.status(400).json({
         success: false,
         message: Object.values(errors)[0] || "Validation failed",
@@ -455,7 +446,11 @@ export const updateAnnouncement = async (req, res, next) => {
     let shouldDeleteOldImage = false;
 
     if (req.file) {
-      announcement.imageUrl = `/uploads/${req.file.filename}`;
+      uploadedImage = await uploadImageBufferToCloudinary(
+        req.file,
+        "announcements",
+      );
+      announcement.imageUrl = uploadedImage.url;
       shouldDeleteOldImage = Boolean(oldImageUrl);
     } else if (parseBoolean(req.body?.removeImage)) {
       announcement.imageUrl = "";
@@ -471,7 +466,7 @@ export const updateAnnouncement = async (req, res, next) => {
     await announcement.save();
 
     if (shouldDeleteOldImage) {
-      await cleanupImageByUrl(oldImageUrl);
+      await deleteImageByUrl(oldImageUrl);
     }
 
     await announcement.populate("createdBy", "firstName lastName");
@@ -482,7 +477,9 @@ export const updateAnnouncement = async (req, res, next) => {
       data: announcement,
     });
   } catch (error) {
-    await cleanupUploadedFile(req.file);
+    if (uploadedImage) {
+      await deleteCloudinaryAssets([uploadedImage]);
+    }
     if (error.name === "ValidationError") {
       return res.status(400).json({
         success: false,
@@ -513,7 +510,7 @@ export const deleteAnnouncement = async (req, res, next) => {
 
     const imageUrl = announcement.imageUrl;
     await announcement.deleteOne();
-    await cleanupImageByUrl(imageUrl);
+    await deleteImageByUrl(imageUrl);
 
     return res.status(200).json({
       success: true,

@@ -16,3 +16,12 @@ export const ADMIN_LAST_NAME = process.env.ADMIN_LAST_NAME || "Admin";
 export const ADMIN_EMAIL = process.env.ADMIN_EMAIL;
 export const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 export const ADMIN_ID = process.env.ADMIN_ID;
+
+export const CLOUDINARY_URL = process.env.CLOUDINARY_URL?.trim() || "";
+export const CLOUDINARY_CLOUD_NAME =
+  process.env.CLOUDINARY_CLOUD_NAME?.trim() || "";
+export const CLOUDINARY_API_KEY = process.env.CLOUDINARY_API_KEY?.trim() || "";
+export const CLOUDINARY_API_SECRET =
+  process.env.CLOUDINARY_API_SECRET?.trim() || "";
+export const CLOUDINARY_FOLDER =
+  process.env.CLOUDINARY_FOLDER?.trim() || "uniportal";

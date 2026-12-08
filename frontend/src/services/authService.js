@@ -28,4 +28,18 @@ export const authService = {
     const response = await api.put("/auth/profile", profileData);
     return response.data;
   },
+
+  uploadProfileAvatar: async (file) => {
+    const formData = new FormData();
+    formData.append("image", file);
+    const response = await api.put("/auth/profile/avatar", formData, {
+      headers: { "Content-Type": undefined },
+    });
+    return response.data;
+  },
+
+  deleteProfileAvatar: async () => {
+    const response = await api.delete("/auth/profile/avatar");
+    return response.data;
+  },
 };

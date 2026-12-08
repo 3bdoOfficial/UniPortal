@@ -8,15 +8,17 @@ import {
   FileText,
   Loader2,
   Plus,
-  Search,
   SlidersHorizontal,
   Trash2,
   X,
 } from "lucide-react";
+import Pagination from "../components/Pagination";
+import YouTubeSearchBox from "../components/YouTubeSearchBox";
 import { getServiceId } from "../context/CartCtx";
 import { serviceCatalogService } from "../services/serviceCatalogService";
-import { filterAndSortServices } from "../utils/serviceSearch";
 import "./StaffServicesPage.css";
+
+const PAGE_SIZE = 6;
 
 const DEFAULT_CATEGORIES = [
   "Academic Services",
@@ -42,18 +44,28 @@ const INITIAL_FORM = {
 
 export default function StaffServicesPage() {
   const formRef = useRef(null);
+  const toolbarRef = useRef(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const editParamId = searchParams.get("edit");
 
   const [services, setServices] = useState([]);
+  const [serverCategories, setServerCategories] = useState([]);
+  const [stats, setStats] = useState({ total: 0, active: 0, draft: 0 });
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [page, setPage] = useState(1);
+  const [reloadTick, setReloadTick] = useState(0);
+
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
-  const [searchQuery, setSearchQuery] = useState("");
+  const [inputValue, setInputValue] = useState("");
+  const [activeQuery, setActiveQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [editingServiceSnapshot, setEditingServiceSnapshot] = useState(null);
   const [formData, setFormData] = useState(INITIAL_FORM);
   const [formErrors, setFormErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -62,57 +74,44 @@ export default function StaffServicesPage() {
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [feedback, setFeedback] = useState({ type: "", text: "" });
 
-  const fetchManageServices = useCallback(async () => {
-    const response = await serviceCatalogService.getManageServices();
-    return Array.isArray(response?.data) ? response.data : [];
-  }, []);
-
-  const handleRetry = async () => {
-    setLoading(true);
-    setLoadError("");
-    try {
-      const data = await fetchManageServices();
-      setServices(data);
-    } catch (err) {
-      setLoadError(
-        err.response?.data?.message ||
-          "Failed to load services. Please check your connection and permissions.",
-      );
-    } finally {
-      setLoading(false);
-    }
+  const handleRetry = () => {
+    setReloadTick((prev) => prev + 1);
   };
 
   useEffect(() => {
     let cancelled = false;
-    const initLoad = async () => {
+    const loadPage = async () => {
+      setLoading(true);
+      setLoadError("");
       try {
-        const data = await fetchManageServices();
-        if (!cancelled) {
-          setServices(data);
-          if (editParamId) {
-            const target = data.find(
-              (item) => getServiceId(item) === editParamId,
-            );
-            if (target) {
-              setEditingId(editParamId);
-              setFormData({
-                title: target.title || "",
-                category: target.category || "",
-                department: target.department || "",
-                processingTime: target.processingTime || "",
-                fee: String(target.fee ?? 0),
-                keywords: Array.isArray(target.keywords)
-                  ? target.keywords.join(", ")
-                  : "",
-                description: target.description || "",
-                status: target.status || "active",
-                popular: Boolean(target.popular),
-              });
-              setFormErrors({});
-              setIsFormOpen(true);
-            }
-          }
+        const response = await serviceCatalogService.getManageServices({
+          page,
+          limit: PAGE_SIZE,
+          q: activeQuery,
+          status: statusFilter,
+        });
+        if (cancelled) return;
+
+        const data = Array.isArray(response?.data) ? response.data : [];
+        const cats = Array.isArray(response?.categories)
+          ? response.categories
+          : [];
+        const serverStats = response?.stats || {
+          total: Number(response?.total ?? data.length),
+          active: data.filter((s) => s.status !== "draft").length,
+          draft: data.filter((s) => s.status === "draft").length,
+        };
+        const nextTotal = Number(response?.total ?? data.length);
+        const nextTotalPages = Math.max(1, Number(response?.totalPages) || 1);
+        const safePage = Number(response?.page) || page;
+
+        setServices(data);
+        setServerCategories(cats);
+        setStats(serverStats);
+        setTotalCount(nextTotal);
+        setTotalPages(nextTotalPages);
+        if (safePage !== page) {
+          setPage(safePage);
         }
       } catch (err) {
         if (!cancelled) {
@@ -127,53 +126,110 @@ export default function StaffServicesPage() {
         }
       }
     };
-    initLoad();
+    loadPage();
     return () => {
       cancelled = true;
     };
-  }, [fetchManageServices, editParamId]);
+  }, [page, activeQuery, statusFilter, reloadTick]);
+
+  // Open edit form automatically when ?edit=<id> is provided (even if item is on another page)
+  useEffect(() => {
+    if (!editParamId) return undefined;
+
+    let cancelled = false;
+    const loadEditTarget = async () => {
+      try {
+        const response =
+          await serviceCatalogService.getManageServiceById(editParamId);
+        const target = response?.data;
+        if (!cancelled && target) {
+          setEditingId(editParamId);
+          setEditingServiceSnapshot(target);
+          setFormData({
+            title: target.title || "",
+            category: target.category || "",
+            department: target.department || "",
+            processingTime: target.processingTime || "",
+            fee: String(target.fee ?? 0),
+            keywords: Array.isArray(target.keywords)
+              ? target.keywords.join(", ")
+              : "",
+            description: target.description || "",
+            status: target.status || "active",
+            popular: Boolean(target.popular),
+          });
+          setFormErrors({});
+          setIsFormOpen(true);
+        }
+      } catch {
+        // Ignore invalid/non-existent ?edit param
+      }
+    };
+
+    loadEditTarget();
+    return () => {
+      cancelled = true;
+    };
+  }, [editParamId]);
 
   const categoryOptions = useMemo(() => {
     const merged = new Set(DEFAULT_CATEGORIES);
+    serverCategories.forEach((cat) => {
+      if (cat) merged.add(cat);
+    });
     services.forEach((srv) => {
       if (srv.category) merged.add(srv.category);
     });
     return Array.from(merged);
-  }, [services]);
-
-  const stats = useMemo(() => {
-    const activeCount = services.filter((s) => s.status !== "draft").length;
-    const draftCount = services.filter((s) => s.status === "draft").length;
-    return {
-      total: services.length,
-      active: activeCount,
-      draft: draftCount,
-    };
-  }, [services]);
+  }, [serverCategories, services]);
 
   const editingService = useMemo(
     () =>
       editingId
-        ? services.find((item) => getServiceId(item) === editingId) || null
+        ? services.find((item) => getServiceId(item) === editingId) ||
+          editingServiceSnapshot
         : null,
-    [services, editingId],
+    [services, editingId, editingServiceSnapshot],
   );
   const editingFieldsCount = Array.isArray(editingService?.formFields)
     ? editingService.formFields.length
     : 0;
   const canEditStatusActive = editingFieldsCount > 0;
 
-  const filteredServices = useMemo(() => {
-    const statusFiltered =
-      statusFilter === "all"
-        ? services
-        : services.filter((s) => (s.status || "active") === statusFilter);
+  const fetchManageSuggestions = useCallback(
+    async (trimmedQuery) => {
+      const response = await serviceCatalogService.getManageServiceSuggestions({
+        q: trimmedQuery,
+        status: statusFilter,
+        limit: 8,
+      });
+      return Array.isArray(response?.suggestions) ? response.suggestions : [];
+    },
+    [statusFilter],
+  );
 
-    return filterAndSortServices(statusFiltered, {
-      query: searchQuery,
-      sortBy: searchQuery.trim() ? "relevance" : "name-asc",
-    }).map((item) => item.service);
-  }, [services, statusFilter, searchQuery]);
+  const executeBackendSearch = (queryToRun) => {
+    const clean = String(queryToRun || "").trim();
+    setInputValue(clean);
+    setActiveQuery(clean);
+    setPage(1);
+  };
+
+  const handleClearSearch = () => {
+    setInputValue("");
+    setActiveQuery("");
+    setPage(1);
+  };
+
+  const handleStatusTabChange = (nextStatus) => {
+    setStatusFilter(nextStatus);
+    setPage(1);
+  };
+
+  const handlePageChange = (nextPage) => {
+    setPage(nextPage);
+    toolbarRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const validateForm = () => {
     const errors = {};
@@ -200,6 +256,7 @@ export default function StaffServicesPage() {
 
   const openCreateForm = () => {
     setEditingId(null);
+    setEditingServiceSnapshot(null);
     setFormData(INITIAL_FORM);
     setFormErrors({});
     setIsFormOpen(true);
@@ -209,6 +266,7 @@ export default function StaffServicesPage() {
   const openEditForm = (service) => {
     const id = getServiceId(service);
     setEditingId(id);
+    setEditingServiceSnapshot(service);
     setFormData({
       title: service.title || "",
       category: service.category || "",
@@ -233,6 +291,7 @@ export default function StaffServicesPage() {
   const closeForm = () => {
     setIsFormOpen(false);
     setEditingId(null);
+    setEditingServiceSnapshot(null);
     setFormData(INITIAL_FORM);
     setFormErrors({});
     if (searchParams.has("edit")) {
@@ -281,9 +340,6 @@ export default function StaffServicesPage() {
           payload,
         );
         const updated = res.data;
-        setServices((prev) =>
-          prev.map((item) => (getServiceId(item) === editingId ? updated : item)),
-        );
         setFeedback({
           type: "success",
           text: `"${updated.title}" has been updated.`,
@@ -291,13 +347,14 @@ export default function StaffServicesPage() {
       } else {
         const res = await serviceCatalogService.createService(payload);
         const created = res.data;
-        setServices((prev) => [created, ...prev]);
+        setPage(1);
         setFeedback({
           type: "success",
           text: `"${created.title}" has been added to the catalog.`,
         });
       }
       closeForm();
+      setReloadTick((prev) => prev + 1);
     } catch (err) {
       if (err.response?.data?.errors) {
         setFormErrors(err.response.data.errors);
@@ -323,9 +380,6 @@ export default function StaffServicesPage() {
         nextStatus,
       );
       const updated = res.data;
-      setServices((prev) =>
-        prev.map((item) => (getServiceId(item) === id ? updated : item)),
-      );
       setFeedback({
         type: "success",
         text:
@@ -333,6 +387,7 @@ export default function StaffServicesPage() {
             ? `"${updated.title}" moved to Draft (hidden from students).`
             : `"${updated.title}" is now Active and visible to students.`,
       });
+      setReloadTick((prev) => prev + 1);
     } catch (err) {
       setFeedback({
         type: "error",
@@ -350,13 +405,13 @@ export default function StaffServicesPage() {
 
     try {
       await serviceCatalogService.deleteService(id);
-      setServices((prev) => prev.filter((item) => getServiceId(item) !== id));
       setConfirmDeleteId(null);
       if (editingId === id) closeForm();
       setFeedback({
         type: "success",
         text: `"${service.title}" has been deleted.`,
       });
+      setReloadTick((prev) => prev + 1);
     } catch (err) {
       setFeedback({
         type: "error",
@@ -633,46 +688,72 @@ export default function StaffServicesPage() {
       )}
 
       {/* Search & Status Filter Toolbar */}
-      <div className="staff-toolbar">
-        <div className="staff-search-box">
-          <Search size={17} aria-hidden="true" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filter services by name or keyword..."
-            aria-label="Filter managed services"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              className="staff-search-clear"
-              onClick={() => setSearchQuery("")}
-              aria-label="Clear search"
-            >
-              <X size={15} />
-            </button>
-          )}
+      <div ref={toolbarRef} className="staff-toolbar">
+        <div className="staff-toolbar-top">
+          <div className="staff-search-wrap">
+            <YouTubeSearchBox
+              value={inputValue}
+              onValueChange={setInputValue}
+              onSubmitSearch={executeBackendSearch}
+              onClear={handleClearSearch}
+              fetchSuggestions={fetchManageSuggestions}
+              placeholder="Search services by title or close keywords..."
+              ariaLabel="Search managed services"
+              compact
+              emptyHint="Press Enter to search full details."
+              renderSuggestionMeta={(sug) => (
+                <span className="yt-suggestion-meta">
+                  <span
+                    className={`yt-suggestion-status-badge ${
+                      sug.status === "draft" ? "draft" : "active"
+                    }`}
+                  >
+                    {sug.status === "draft" ? "Draft" : "Active"}
+                  </span>
+                  {sug.category && (
+                    <span className="yt-suggestion-cat">{sug.category}</span>
+                  )}
+                </span>
+              )}
+            />
+          </div>
+
+          <div className="staff-status-tabs" role="group" aria-label="Status">
+            {[
+              { id: "all", label: `All (${stats.total})` },
+              { id: "active", label: `Active (${stats.active})` },
+              { id: "draft", label: `Draft (${stats.draft})` },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                className={`staff-status-tab ${
+                  statusFilter === tab.id ? "active" : ""
+                }`}
+                onClick={() => handleStatusTabChange(tab.id)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="staff-status-tabs" role="group" aria-label="Status">
-          {[
-            { id: "all", label: `All (${stats.total})` },
-            { id: "active", label: `Active (${stats.active})` },
-            { id: "draft", label: `Draft (${stats.draft})` },
-          ].map((tab) => (
+        {activeQuery.trim() && (
+          <div className="staff-active-query-bar">
+            <span>
+              Showing database results for:{" "}
+              <strong>&ldquo;{activeQuery.trim()}&rdquo;</strong> ({totalCount}{" "}
+              {totalCount === 1 ? "result" : "results"})
+            </span>
             <button
-              key={tab.id}
               type="button"
-              className={`staff-status-tab ${
-                statusFilter === tab.id ? "active" : ""
-              }`}
-              onClick={() => setStatusFilter(tab.id)}
+              className="staff-reset-query-btn"
+              onClick={handleClearSearch}
             >
-              {tab.label}
+              Back to All Services
             </button>
-          ))}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Content */}
@@ -696,15 +777,15 @@ export default function StaffServicesPage() {
             Retry
           </button>
         </div>
-      ) : filteredServices.length === 0 ? (
+      ) : services.length === 0 ? (
         <div className="staff-empty-card" role="status">
           <h2>No Results Found</h2>
           <p>
-            {services.length === 0
+            {stats.total === 0
               ? "There are no services in the database yet. Click Add New Service to create the first one."
               : "No services match the current search or status filter."}
           </p>
-          {services.length === 0 ? (
+          {stats.total === 0 ? (
             <button
               type="button"
               className="staff-primary-btn"
@@ -717,8 +798,10 @@ export default function StaffServicesPage() {
               type="button"
               className="staff-secondary-btn"
               onClick={() => {
-                setSearchQuery("");
+                setInputValue("");
+                setActiveQuery("");
                 setStatusFilter("all");
+                setPage(1);
               }}
             >
               Reset Filters
@@ -726,8 +809,9 @@ export default function StaffServicesPage() {
           )}
         </div>
       ) : (
-        <div className="staff-list">
-          {filteredServices.map((service) => {
+        <>
+          <div className="staff-list">
+            {services.map((service) => {
             const id = getServiceId(service);
             const isDraft = service.status === "draft";
             const fieldsCount = Array.isArray(service.formFields)
@@ -865,7 +949,17 @@ export default function StaffServicesPage() {
               </article>
             );
           })}
-        </div>
+          </div>
+
+          <Pagination
+            currentPage={page}
+            totalPages={totalPages}
+            totalItems={totalCount}
+            pageSize={PAGE_SIZE}
+            onPageChange={handlePageChange}
+            itemLabel="services"
+          />
+        </>
       )}
     </section>
   );

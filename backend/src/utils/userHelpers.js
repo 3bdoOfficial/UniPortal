@@ -101,6 +101,7 @@ export const formatUser = (user) => {
     lastName: user.lastName,
     email: user.email,
     role: user.role,
+    avatarUrl: user.avatarUrl || "",
   };
 
   if (user.role === "student") {

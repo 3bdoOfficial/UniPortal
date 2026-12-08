@@ -1,12 +1,12 @@
-import api from "../services/api";
-
 export const resolveImageUrl = (imageUrl) => {
-  if (!imageUrl) return "";
-  if (/^https?:\/\//i.test(imageUrl)) return imageUrl;
-
-  const apiBase = api.defaults.baseURL || "http://localhost:5000/api";
-  const backendOrigin = apiBase.replace(/\/api\/?$/, "");
-  const normalizedPath = imageUrl.startsWith("/") ? imageUrl : `/${imageUrl}`;
-
-  return `${backendOrigin}${normalizedPath}`;
+  if (!imageUrl || typeof imageUrl !== "string") return "";
+  const trimmed = imageUrl.trim();
+  if (
+    /^https?:\/\//i.test(trimmed) ||
+    trimmed.startsWith("blob:") ||
+    trimmed.startsWith("data:")
+  ) {
+    return trimmed;
+  }
+  return "";
 };

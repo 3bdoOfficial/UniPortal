@@ -1,0 +1,229 @@
+.yt-search-outer {
+  position: relative;
+  width: 100%;
+}
+
+.yt-search-form {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.yt-search-input-wrap {
+  position: relative;
+  flex: 1 1 260px;
+  display: flex;
+  align-items: center;
+}
+
+.yt-search-leading-icon {
+  position: absolute;
+  left: 14px;
+  color: #3d6da3;
+  pointer-events: none;
+}
+
+.yt-search-input {
+  width: 100%;
+  padding: 12px 46px 12px 42px;
+  border: 1.5px solid #c6d6ec;
+  border-radius: 12px;
+  background-color: #f9f3eb;
+  color: #1a3e6c;
+  font-size: 14.5px;
+  font-weight: 500;
+  box-sizing: border-box;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.yt-search-outer.is-compact .yt-search-input {
+  padding: 10px 42px 10px 38px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.yt-search-input::placeholder {
+  color: #64748b;
+  font-weight: 400;
+}
+
+.yt-search-input:focus {
+  outline: none;
+  border-color: #1a3e6c;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(61, 109, 163, 0.15);
+}
+
+.yt-search-right-actions {
+  position: absolute;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.yt-search-kbd {
+  background-color: #ffffff;
+  color: #64748b;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.yt-search-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: none;
+  background-color: #e2e8f0;
+  color: #1a3e6c;
+  cursor: pointer;
+}
+
+.yt-search-clear-btn:hover {
+  background-color: #cbd5e1;
+}
+
+.yt-search-submit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 18px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: none;
+  background-color: #1a3e6c;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.18s ease;
+}
+
+.yt-search-outer.is-compact .yt-search-submit-btn {
+  min-height: 40px;
+  border-radius: 10px;
+  padding: 0 15px;
+}
+
+.yt-search-submit-btn:hover {
+  background-color: #2b4c73;
+}
+
+.yt-suggestions-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  background-color: #ffffff;
+  border: 1px solid #c6d6ec;
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(26, 62, 108, 0.14);
+  overflow: hidden;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.yt-suggestion-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  font-size: 13.5px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.yt-suggestion-spin {
+  animation: yt-spin 0.9s linear infinite;
+}
+
+@keyframes yt-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.yt-suggestion-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border: none;
+  border-bottom: 1px solid #f1f5f9;
+  background-color: #ffffff;
+  color: #1a3e6c;
+  text-align: left;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.yt-suggestion-item:last-child {
+  border-bottom: none;
+}
+
+.yt-suggestion-item:hover,
+.yt-suggestion-item.is-highlighted {
+  background-color: #f9f3eb;
+}
+
+.yt-suggestion-item-icon {
+  color: #3d6da3;
+  flex-shrink: 0;
+}
+
+.yt-suggestion-title {
+  flex: 1;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.yt-suggestion-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.yt-suggestion-cat {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #3d6da3;
+  background-color: #f1f5f9;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.yt-suggestion-status-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.yt-suggestion-status-badge.active {
+  background-color: #ecfdf5;
+  color: #047857;
+}
+
+.yt-suggestion-status-badge.draft {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+@media (max-width: 640px) {
+  .yt-search-kbd {
+    display: none;
+  }
+}
