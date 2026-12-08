@@ -7,24 +7,26 @@ import {
   Loader2,
   Plus,
   RefreshCw,
-  Search,
   SearchX,
   ShoppingCart,
   SlidersHorizontal,
   Sparkles,
   Tag,
   Trash2,
-  X,
 } from "lucide-react";
 import AddToCartButton from "../components/AddToCartButton";
+import Pagination from "../components/Pagination";
+import YouTubeSearchBox from "../components/YouTubeSearchBox";
 import { useAuth } from "../context/AuthCtx";
 import { getServiceId, useCart } from "../context/CartCtx";
 import { serviceCatalogService } from "../services/serviceCatalogService";
 import {
-  filterAndSortServices,
   getHighlightedSegments,
+  tokenizeQuery,
 } from "../utils/serviceSearch";
 import "./ServicesPage.css";
+
+const PAGE_SIZE = 6;
 
 const QUICK_SEARCH_TERMS = [
   "Transcript",
@@ -40,6 +42,19 @@ const QUICK_SEARCH_TERMS = [
  * Path to the Service Details page for students/public.
  */
 const getServiceDetailsPath = (serviceId) => `/services/${serviceId}`;
+
+const getMatchedKeywordsForDisplay = (service, query) => {
+  const tokens = tokenizeQuery(query);
+  if (tokens.length === 0 || !Array.isArray(service?.keywords)) {
+    return [];
+  }
+  return service.keywords.filter((kw) => {
+    const lowerKw = String(kw || "").toLowerCase();
+    return tokens.some(
+      (token) => lowerKw.includes(token) || token.includes(lowerKw),
+    );
+  });
+};
 
 function HighlightedText({ text, query }) {
   const segments = getHighlightedSegments(text, query);
@@ -65,54 +80,101 @@ export default function ServicesPage() {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const searchInputRef = useRef(null);
+  const controlsRef = useRef(null);
+
+  const initialPage = Math.max(1, Number(searchParams.get("page")) || 1);
+  const initialQuery = searchParams.get("q") || "";
 
   const [services, setServices] = useState([]);
+  const [serverCategories, setServerCategories] = useState([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [catalogTotal, setCatalogTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [page, setPage] = useState(initialPage);
+  const [reloadTick, setReloadTick] = useState(0);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
 
-  const [query, setQuery] = useState(searchParams.get("q") || "");
+  const [inputValue, setInputValue] = useState(initialQuery);
+  const [activeQuery, setActiveQuery] = useState(initialQuery);
   const [selectedCategory, setSelectedCategory] = useState(
     searchParams.get("category") || "All",
   );
-  const [feeType, setFeeType] = useState("all");
-  const [sortBy, setSortBy] = useState("relevance");
+  const [feeType, setFeeType] = useState(searchParams.get("feeType") || "all");
+  const [sortBy, setSortBy] = useState(
+    searchParams.get("sortBy") || "relevance",
+  );
 
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
 
-  const fetchServicesForRole = useCallback(async (staffMode) => {
-    const response = staffMode
-      ? await serviceCatalogService.getManageServices()
-      : await serviceCatalogService.getPublicServices();
-    return Array.isArray(response?.data) ? response.data : [];
-  }, []);
-
-  const handleRetry = async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const data = await fetchServicesForRole(isStaff);
-      setServices(data);
-    } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Failed to load services from the server. Please make sure the backend is running.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+  const syncSearchParams = useCallback(
+    ({ nextQuery, nextCategory, nextFeeType, nextSortBy, nextPage }) => {
+      const nextParams = new URLSearchParams();
+      if (nextQuery && nextQuery.trim()) nextParams.set("q", nextQuery.trim());
+      if (nextCategory && nextCategory !== "All") {
+        nextParams.set("category", nextCategory);
+      }
+      if (nextFeeType && nextFeeType !== "all") {
+        nextParams.set("feeType", nextFeeType);
+      }
+      if (nextSortBy && nextSortBy !== "relevance") {
+        nextParams.set("sortBy", nextSortBy);
+      }
+      if (nextPage && nextPage > 1) {
+        nextParams.set("page", String(nextPage));
+      }
+      setSearchParams(nextParams, { replace: true });
+    },
+    [setSearchParams],
+  );
 
   useEffect(() => {
-    if (authLoading) return;
+    if (authLoading) return undefined;
 
     let cancelled = false;
-    const initLoad = async () => {
+    const loadPage = async () => {
+      setLoading(true);
+      setError("");
       try {
-        const data = await fetchServicesForRole(isStaff);
-        if (!cancelled) {
-          setServices(data);
+        const params = {
+          page,
+          limit: PAGE_SIZE,
+          q: activeQuery,
+          category: selectedCategory,
+          feeType,
+          sortBy,
+        };
+        const response = isStaff
+          ? await serviceCatalogService.getManageServices(params)
+          : await serviceCatalogService.getPublicServices(params);
+
+        if (cancelled) return;
+
+        const incoming = Array.isArray(response?.data) ? response.data : [];
+        const cats = Array.isArray(response?.categories)
+          ? response.categories
+          : [];
+        const nextTotal = Number(response?.total ?? incoming.length);
+        const nextTotalPages = Math.max(1, Number(response?.totalPages) || 1);
+        const safePage = Number(response?.page) || page;
+
+        setServices(incoming);
+        setServerCategories(cats);
+        setTotalCount(nextTotal);
+        setTotalPages(nextTotalPages);
+        if (safePage !== page) {
+          setPage(safePage);
+        }
+
+        if (
+          !activeQuery.trim() &&
+          selectedCategory === "All" &&
+          feeType === "all"
+        ) {
+          setCatalogTotal(nextTotal);
         }
       } catch (err) {
         if (!cancelled) {
@@ -127,26 +189,31 @@ export default function ServicesPage() {
         }
       }
     };
-    initLoad();
+
+    loadPage();
     return () => {
       cancelled = true;
     };
-  }, [authLoading, isStaff, fetchServicesForRole]);
+  }, [
+    authLoading,
+    isStaff,
+    page,
+    activeQuery,
+    selectedCategory,
+    feeType,
+    sortBy,
+    reloadTick,
+  ]);
 
   const categories = useMemo(
-    () => [
-      "All",
-      ...Array.from(
-        new Set(services.map((service) => service.category).filter(Boolean)),
-      ),
-    ],
-    [services],
+    () => ["All", ...serverCategories],
+    [serverCategories],
   );
 
-  // If a ?category= param isn't present in the loaded catalog, fall back to "All"
-  const activeCategory = categories.includes(selectedCategory)
-    ? selectedCategory
-    : "All";
+  const activeCategory =
+    selectedCategory === "All" || categories.includes(selectedCategory)
+      ? selectedCategory
+      : "All";
 
   // Allow pressing "/" anywhere outside inputs to jump right to the search bar
   useEffect(() => {
@@ -161,24 +228,114 @@ export default function ServicesPage() {
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
   }, []);
 
+  const fetchSuggestions = useCallback(
+    async (trimmedQuery) => {
+      const response = isStaff
+        ? await serviceCatalogService.getManageServiceSuggestions({
+            q: trimmedQuery,
+            category: activeCategory,
+            feeType,
+            limit: 8,
+          })
+        : await serviceCatalogService.getServiceSuggestions({
+            q: trimmedQuery,
+            category: activeCategory,
+            feeType,
+            limit: 8,
+          });
+      return Array.isArray(response?.suggestions) ? response.suggestions : [];
+    },
+    [isStaff, activeCategory, feeType],
+  );
+
+  const executeBackendSearch = (queryToRun) => {
+    const clean = String(queryToRun || "").trim();
+    setInputValue(clean);
+    setActiveQuery(clean);
+    setPage(1);
+    syncSearchParams({
+      nextQuery: clean,
+      nextCategory: activeCategory,
+      nextFeeType: feeType,
+      nextSortBy: sortBy,
+      nextPage: 1,
+    });
+  };
+
+  const handleClearSearch = () => {
+    setInputValue("");
+    setActiveQuery("");
+    setPage(1);
+    syncSearchParams({
+      nextQuery: "",
+      nextCategory: activeCategory,
+      nextFeeType: feeType,
+      nextSortBy: sortBy,
+      nextPage: 1,
+    });
+  };
+
   const handleCategoryChange = (category) => {
     setSelectedCategory(category);
-    const nextParams = new URLSearchParams(searchParams);
-    if (category === "All") {
-      nextParams.delete("category");
-    } else {
-      nextParams.set("category", category);
-    }
-    setSearchParams(nextParams, { replace: true });
+    setPage(1);
+    syncSearchParams({
+      nextQuery: activeQuery,
+      nextCategory: category,
+      nextFeeType: feeType,
+      nextSortBy: sortBy,
+      nextPage: 1,
+    });
+  };
+
+  const handleFeeTypeChange = (nextFee) => {
+    setFeeType(nextFee);
+    setPage(1);
+    syncSearchParams({
+      nextQuery: activeQuery,
+      nextCategory: activeCategory,
+      nextFeeType: nextFee,
+      nextSortBy: sortBy,
+      nextPage: 1,
+    });
+  };
+
+  const handleSortChange = (nextSort) => {
+    setSortBy(nextSort);
+    setPage(1);
+    syncSearchParams({
+      nextQuery: activeQuery,
+      nextCategory: activeCategory,
+      nextFeeType: feeType,
+      nextSortBy: nextSort,
+      nextPage: 1,
+    });
+  };
+
+  const handlePageChange = (nextPage) => {
+    setPage(nextPage);
+    syncSearchParams({
+      nextQuery: activeQuery,
+      nextCategory: activeCategory,
+      nextFeeType: feeType,
+      nextSortBy: sortBy,
+      nextPage,
+    });
+    controlsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const handleResetFilters = () => {
-    setQuery("");
+    setInputValue("");
+    setActiveQuery("");
     setSelectedCategory("All");
     setFeeType("all");
     setSortBy("relevance");
+    setPage(1);
     setSearchParams({}, { replace: true });
     searchInputRef.current?.focus();
+  };
+
+  const handleRetry = () => {
+    setReloadTick((prev) => prev + 1);
   };
 
   const handleStaffDelete = async (serviceId) => {
@@ -186,10 +343,8 @@ export default function ServicesPage() {
     setActionError("");
     try {
       await serviceCatalogService.deleteService(serviceId);
-      setServices((prev) =>
-        prev.filter((item) => getServiceId(item) !== serviceId),
-      );
       setConfirmDeleteId(null);
+      setReloadTick((prev) => prev + 1);
     } catch (err) {
       setActionError(
         err.response?.data?.message || "Failed to delete service.",
@@ -199,28 +354,15 @@ export default function ServicesPage() {
     }
   };
 
-  const searchResults = useMemo(
-    () =>
-      filterAndSortServices(services, {
-        query,
-        category: activeCategory,
-        feeType,
-        sortBy,
-      }),
-    [services, query, activeCategory, feeType, sortBy],
-  );
-
   const hasActiveFilters =
-    Boolean(query.trim()) ||
+    Boolean(activeQuery.trim()) ||
     activeCategory !== "All" ||
     feeType !== "all" ||
     sortBy !== "relevance";
 
-  const handleSearchKeyDown = (event) => {
-    if (event.key === "Escape" && query) {
-      setQuery("");
-    }
-  };
+  const startItem = totalCount > 0 ? (page - 1) * PAGE_SIZE + 1 : 0;
+  const endItem = Math.min(page * PAGE_SIZE, totalCount);
+  const badgeTotal = catalogTotal || totalCount;
 
   return (
     <section className="services-page">
@@ -231,7 +373,7 @@ export default function ServicesPage() {
           <h1>
             University Services
             <span className="services-total-badge">
-              {services.length} {isStaff ? "total" : "available"}
+              {badgeTotal} {isStaff ? "total" : "available"}
             </span>
           </h1>
           <p>
@@ -255,58 +397,48 @@ export default function ServicesPage() {
       </header>
 
       {/* Search & Filters Card */}
-      <div className="services-controls-card">
-        <div className="search-input-wrapper">
-          <Search
-            size={19}
-            className="search-leading-icon"
-            aria-hidden="true"
-          />
-          <input
-            ref={searchInputRef}
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={handleSearchKeyDown}
-            className="services-search-input"
-            placeholder="Search by service name or keywords (e.g., transcript, lost card, wifi, dorm)..."
-            aria-label="Search university services"
-          />
-
-          <div className="search-right-actions">
-            {query ? (
-              <button
-                type="button"
-                className="search-clear-btn"
-                onClick={() => {
-                  setQuery("");
-                  searchInputRef.current?.focus();
-                }}
-                aria-label="Clear search"
-                title="Clear search (Esc)"
-              >
-                <X size={15} />
-              </button>
-            ) : (
-              <kbd className="search-shortcut-kbd" title="Press / to search">
-                /
-              </kbd>
-            )}
-          </div>
-        </div>
+      <div ref={controlsRef} className="services-controls-card">
+        <YouTubeSearchBox
+          value={inputValue}
+          onValueChange={setInputValue}
+          onSubmitSearch={executeBackendSearch}
+          onClear={handleClearSearch}
+          fetchSuggestions={fetchSuggestions}
+          placeholder="Search services by title or close keywords (e.g., transcript, lost card, wifi)..."
+          ariaLabel="Search university services"
+          inputRef={searchInputRef}
+          showShortcutHint
+          emptyHint="Press Enter to search full details."
+          renderSuggestionMeta={(sug) => (
+            <span className="yt-suggestion-meta">
+              {isStaff && (
+                <span
+                  className={`yt-suggestion-status-badge ${
+                    sug.status === "draft" ? "draft" : "active"
+                  }`}
+                >
+                  {sug.status === "draft" ? "Draft" : "Active"}
+                </span>
+              )}
+              {sug.category && (
+                <span className="yt-suggestion-cat">{sug.category}</span>
+              )}
+            </span>
+          )}
+        />
 
         {/* Quick keyword suggestions */}
         <div className="search-suggestions-row">
           <span className="suggestions-label">Quick search:</span>
           {QUICK_SEARCH_TERMS.map((term) => {
             const isActive =
-              query.trim().toLowerCase() === term.toLowerCase();
+              activeQuery.trim().toLowerCase() === term.toLowerCase();
             return (
               <button
                 key={term}
                 type="button"
                 className={`suggestion-chip ${isActive ? "active" : ""}`}
-                onClick={() => setQuery(isActive ? "" : term)}
+                onClick={() => executeBackendSearch(isActive ? "" : term)}
               >
                 {term}
               </button>
@@ -335,7 +467,7 @@ export default function ServicesPage() {
             <select
               className="filter-select"
               value={feeType}
-              onChange={(e) => setFeeType(e.target.value)}
+              onChange={(e) => handleFeeTypeChange(e.target.value)}
               aria-label="Filter by fee"
             >
               <option value="all">All Fees</option>
@@ -346,7 +478,7 @@ export default function ServicesPage() {
             <select
               className="filter-select"
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
+              onChange={(e) => handleSortChange(e.target.value)}
               aria-label="Sort services"
             >
               <option value="relevance">Sort: Relevance</option>
@@ -356,6 +488,23 @@ export default function ServicesPage() {
             </select>
           </div>
         </div>
+
+        {activeQuery.trim() && (
+          <div className="services-active-query-bar">
+            <span>
+              Showing database results for:{" "}
+              <strong>&ldquo;{activeQuery.trim()}&rdquo;</strong> ({totalCount}{" "}
+              {totalCount === 1 ? "result" : "results"})
+            </span>
+            <button
+              type="button"
+              className="services-reset-query-btn"
+              onClick={handleClearSearch}
+            >
+              Back to All Services
+            </button>
+          </div>
+        )}
       </div>
 
       {actionError && (
@@ -400,12 +549,24 @@ export default function ServicesPage() {
               role="status"
               aria-live="polite"
             >
-              Showing <strong>{searchResults.length}</strong> of{" "}
-              <strong>{services.length}</strong> services
-              {query.trim() ? (
+              {totalCount > 0 ? (
+                <>
+                  Showing{" "}
+                  <strong>
+                    {startItem}&ndash;{endItem}
+                  </strong>{" "}
+                  of <strong>{totalCount}</strong>{" "}
+                  {totalCount === 1 ? "service" : "services"}
+                </>
+              ) : (
+                <>
+                  Showing <strong>0</strong> services
+                </>
+              )}
+              {activeQuery.trim() ? (
                 <>
                   {" "}
-                  for <strong>&ldquo;{query.trim()}&rdquo;</strong>
+                  for <strong>&ldquo;{activeQuery.trim()}&rdquo;</strong>
                 </>
               ) : null}
             </span>
@@ -422,21 +583,21 @@ export default function ServicesPage() {
           </div>
 
           {/* Results Grid or Empty State */}
-          {searchResults.length === 0 ? (
+          {services.length === 0 ? (
             <div className="no-results-card" role="status">
               <div className="no-results-icon" aria-hidden="true">
                 <SearchX size={30} />
               </div>
               <h2>No Results Found</h2>
               <p>
-                {services.length === 0
+                {badgeTotal === 0
                   ? "No services are currently in the catalog yet."
-                  : query.trim()
-                    ? `We couldn't find any services matching "${query.trim()}" with the current filters.`
+                  : activeQuery.trim()
+                    ? `We couldn't find any services matching "${activeQuery.trim()}" with the current filters.`
                     : "No services match the selected category or fee filter."}
               </p>
 
-              {services.length > 0 && (
+              {(badgeTotal > 0 || hasActiveFilters) && (
                 <div className="no-results-actions">
                   <button
                     type="button"
@@ -453,7 +614,7 @@ export default function ServicesPage() {
                       onClick={() => {
                         setSelectedCategory("All");
                         setFeeType("all");
-                        setQuery(term);
+                        executeBackendSearch(term);
                       }}
                     >
                       Try &ldquo;{term}&rdquo;
@@ -463,174 +624,183 @@ export default function ServicesPage() {
               )}
             </div>
           ) : (
-            <div className="services-catalog-grid">
-              {searchResults.map(({ service, matchedKeywords }) => {
-                const serviceId = getServiceId(service);
-                const fee = Number(service.fee) || 0;
-                const isDraft = service.status === "draft";
-                const fieldsCount = Array.isArray(service.formFields)
-                  ? service.formFields.length
-                  : 0;
-                const visibleKeywords =
-                  query.trim() && matchedKeywords.length > 0
-                    ? matchedKeywords.slice(0, 3)
-                    : (service.keywords || []).slice(0, 3);
-                const isConfirmingDelete = confirmDeleteId === serviceId;
-                const isDeleting = deletingId === serviceId;
+            <>
+              <div className="services-catalog-grid">
+                {services.map((service) => {
+                  const serviceId = getServiceId(service);
+                  const fee = Number(service.fee) || 0;
+                  const isDraft = service.status === "draft";
+                  const fieldsCount = Array.isArray(service.formFields)
+                    ? service.formFields.length
+                    : 0;
+                  const matchedKeywords = getMatchedKeywordsForDisplay(
+                    service,
+                    activeQuery,
+                  );
+                  const visibleKeywords =
+                    activeQuery.trim() && matchedKeywords.length > 0
+                      ? matchedKeywords.slice(0, 3)
+                      : (service.keywords || []).slice(0, 3);
+                  const isConfirmingDelete = confirmDeleteId === serviceId;
+                  const isDeleting = deletingId === serviceId;
 
-                return (
-                  <article
-                    className={`catalog-service-card ${
-                      isStaff && isDraft ? "is-draft" : ""
-                    }`}
-                    key={serviceId}
-                  >
-                    <div className="catalog-card-top">
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "6px",
-                          flexWrap: "wrap",
-                        }}
-                      >
-                        <span className="catalog-category-badge">
-                          <Tag size={12} aria-hidden="true" />
-                          {service.category}
+                  return (
+                    <article
+                      className={`catalog-service-card ${
+                        isStaff && isDraft ? "is-draft" : ""
+                      }`}
+                      key={serviceId}
+                    >
+                      <div className="catalog-card-top">
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "6px",
+                            flexWrap: "wrap",
+                          }}
+                        >
+                          <span className="catalog-category-badge">
+                            <Tag size={12} aria-hidden="true" />
+                            {service.category}
+                          </span>
+
+                          {isStaff && (
+                            <span
+                              className={`catalog-status-badge ${
+                                isDraft ? "draft" : "active"
+                              }`}
+                            >
+                              {isDraft ? "Draft" : "Active"}
+                            </span>
+                          )}
+                        </div>
+
+                        <span
+                          className={`catalog-fee-badge ${
+                            fee > 0 ? "paid" : "free"
+                          }`}
+                        >
+                          {fee > 0 ? `EGP ${fee.toFixed(2)}` : "FREE"}
                         </span>
+                      </div>
+
+                      <h2 className="catalog-card-title">
+                        <HighlightedText
+                          text={service.title}
+                          query={activeQuery}
+                        />
+                      </h2>
+
+                      {service.department && (
+                        <div className="catalog-department">
+                          {service.department}
+                        </div>
+                      )}
+
+                      <p className="catalog-card-desc">
+                        <HighlightedText
+                          text={service.description}
+                          query={activeQuery}
+                        />
+                      </p>
+
+                      <div className="catalog-meta-row">
+                        {service.processingTime && (
+                          <span className="processing-badge">
+                            <Clock size={13} aria-hidden="true" />
+                            {service.processingTime}
+                          </span>
+                        )}
 
                         {isStaff && (
-                          <span
-                            className={`catalog-status-badge ${
-                              isDraft ? "draft" : "active"
-                            }`}
-                          >
-                            {isDraft ? "Draft" : "Active"}
+                          <span className="popular-pill">
+                            {fieldsCount}{" "}
+                            {fieldsCount === 1 ? "field" : "fields"}
+                          </span>
+                        )}
+
+                        {!isStaff && service.popular && (
+                          <span className="popular-pill">
+                            <Sparkles size={13} aria-hidden="true" />
+                            Popular
                           </span>
                         )}
                       </div>
 
-                      <span
-                        className={`catalog-fee-badge ${
-                          fee > 0 ? "paid" : "free"
-                        }`}
-                      >
-                        {fee > 0 ? `EGP ${fee.toFixed(2)}` : "FREE"}
-                      </span>
-                    </div>
-
-                    <h2 className="catalog-card-title">
-                      <HighlightedText text={service.title} query={query} />
-                    </h2>
-
-                    {service.department && (
-                      <div className="catalog-department">
-                        {service.department}
-                      </div>
-                    )}
-
-                    <p className="catalog-card-desc">
-                      <HighlightedText
-                        text={service.description}
-                        query={query}
-                      />
-                    </p>
-
-                    <div className="catalog-meta-row">
-                      {service.processingTime && (
-                        <span className="processing-badge">
-                          <Clock size={13} aria-hidden="true" />
-                          {service.processingTime}
-                        </span>
+                      {visibleKeywords.length > 0 && (
+                        <div className="catalog-keywords-row">
+                          {activeQuery.trim() && matchedKeywords.length > 0 && (
+                            <span className="matched-label">Matched:</span>
+                          )}
+                          {visibleKeywords.map((kw) => (
+                            <span
+                              key={kw}
+                              className={`keyword-tag ${
+                                activeQuery.trim() &&
+                                matchedKeywords.includes(kw)
+                                  ? "matched"
+                                  : ""
+                              }`}
+                            >
+                              #{kw}
+                            </span>
+                          ))}
+                        </div>
                       )}
 
-                      {isStaff && (
-                        <span className="popular-pill">
-                          {fieldsCount}{" "}
-                          {fieldsCount === 1 ? "field" : "fields"}
-                        </span>
-                      )}
+                      {isStaff ? (
+                        <div className="catalog-card-actions">
+                          {!isConfirmingDelete ? (
+                            <>
+                              <Link
+                                to={`/staff/services?edit=${serviceId}`}
+                                className="staff-card-btn"
+                              >
+                                <Edit3 size={14} />
+                                <span>Edit</span>
+                              </Link>
 
-                      {!isStaff && service.popular && (
-                        <span className="popular-pill">
-                          <Sparkles size={13} aria-hidden="true" />
-                          Popular
-                        </span>
-                      )}
-                    </div>
+                              <button
+                                type="button"
+                                className="staff-card-btn danger"
+                                disabled={isDeleting}
+                                onClick={() => setConfirmDeleteId(serviceId)}
+                              >
+                                <Trash2 size={14} />
+                                <span>Delete</span>
+                              </button>
 
-                    {visibleKeywords.length > 0 && (
-                      <div className="catalog-keywords-row">
-                        {query.trim() && matchedKeywords.length > 0 && (
-                          <span className="matched-label">Matched:</span>
-                        )}
-                        {visibleKeywords.map((kw) => (
-                          <span
-                            key={kw}
-                            className={`keyword-tag ${
-                              query.trim() && matchedKeywords.includes(kw)
-                                ? "matched"
-                                : ""
-                            }`}
-                          >
-                            #{kw}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-
-                    {isStaff ? (
-                      <div className="catalog-card-actions">
-                        {!isConfirmingDelete ? (
-                          <>
-                            <Link
-                              to={`/staff/services?edit=${serviceId}`}
-                              className="staff-card-btn"
-                            >
-                              <Edit3 size={14} />
-                              <span>Edit</span>
-                            </Link>
-
-                            <button
-                              type="button"
-                              className="staff-card-btn danger"
-                              disabled={isDeleting}
-                              onClick={() => setConfirmDeleteId(serviceId)}
-                            >
-                              <Trash2 size={14} />
-                              <span>Delete</span>
-                            </button>
-
-                            <Link
-                              to={`/staff/services/${serviceId}/builder`}
-                              className="staff-card-btn builder"
-                            >
-                              <SlidersHorizontal size={14} />
-                              <span>Fields ({fieldsCount})</span>
-                            </Link>
-                          </>
-                        ) : (
-                          <>
-                            <button
-                              type="button"
-                              className="staff-card-btn danger-solid"
-                              disabled={isDeleting}
-                              onClick={() => handleStaffDelete(serviceId)}
-                            >
-                              {isDeleting ? "Deleting..." : "Confirm Delete"}
-                            </button>
-                            <button
-                              type="button"
-                              className="staff-card-btn"
-                              disabled={isDeleting}
-                              onClick={() => setConfirmDeleteId(null)}
-                            >
-                              Cancel
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    ) : (
+                              <Link
+                                to={`/staff/services/${serviceId}/builder`}
+                                className="staff-card-btn builder"
+                              >
+                                <SlidersHorizontal size={14} />
+                                <span>Fields ({fieldsCount})</span>
+                              </Link>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                className="staff-card-btn danger-solid"
+                                disabled={isDeleting}
+                                onClick={() => handleStaffDelete(serviceId)}
+                              >
+                                {isDeleting ? "Deleting..." : "Confirm Delete"}
+                              </button>
+                              <button
+                                type="button"
+                                className="staff-card-btn"
+                                disabled={isDeleting}
+                                onClick={() => setConfirmDeleteId(null)}
+                              >
+                                Cancel
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      ) : (
                         <div className="catalog-card-actions">
                           {user?.role !== "admin" && (
                             <AddToCartButton
@@ -650,11 +820,21 @@ export default function ServicesPage() {
                             Details →
                           </Link>
                         </div>
-                    )}
-                  </article>
-                );
-              })}
-            </div>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+
+              <Pagination
+                currentPage={page}
+                totalPages={totalPages}
+                totalItems={totalCount}
+                pageSize={PAGE_SIZE}
+                onPageChange={handlePageChange}
+                itemLabel="services"
+              />
+            </>
           )}
         </>
       )}

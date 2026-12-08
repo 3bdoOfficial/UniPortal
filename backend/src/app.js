@@ -13,7 +13,6 @@ import reviewRoutes from "./routes/reviews.routes.js";
 import requestRoutes from "./routes/request.routes.js";
 import serviceRoutes from "./routes/service.routes.js";
 import announcementRoutes from "./routes/announcement.routes.js";
-import { uploadDir } from "./middlewares/upload.middleware.js";
 
 const app = express();
 
@@ -24,16 +23,6 @@ app.use(cors({
 }));
 
 app.use(express.json());
-
-// إتاحة ملفات الصور المرفوعة للعرض من الواجهة الأمامية
-app.use(
-  "/uploads",
-  express.static(uploadDir, {
-    setHeaders: (res) => {
-      res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
-    },
-  }),
-);
 
 // أثناء التطوير طباعة سجل الطلبات في الـ Terminal
 if (NODE_ENV === "development") {

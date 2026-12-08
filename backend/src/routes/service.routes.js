@@ -3,9 +3,11 @@ import {
   createService,
   deleteService,
   getManageServiceById,
+  getManageServiceSuggestions,
   getManageServices,
   getPublicServiceById,
   getPublicServices,
+  getServiceSuggestions,
   updateService,
   updateServiceFields,
   updateServiceStatus,
@@ -14,11 +16,18 @@ import { authorize, protect } from "../middlewares/auth.middleware.js";
 
 const router = express.Router();
 
-// Staff-only routes (registered before /:id so "manage" is matched first)
+// Staff-only routes (registered before /:id and /manage/:id so static paths match first)
+router.get(
+  "/manage/suggestions",
+  protect,
+  authorize("staff"),
+  getManageServiceSuggestions,
+);
 router.get("/manage", protect, authorize("staff"), getManageServices);
 router.get("/manage/:id", protect, authorize("staff"), getManageServiceById);
 
-// Public routes: available (active) services for all users
+// Public routes: suggestions & available (active) services for all users
+router.get("/suggestions", getServiceSuggestions);
 router.get("/", getPublicServices);
 router.get("/:id", getPublicServiceById);
 

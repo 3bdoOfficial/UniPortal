@@ -1,10 +1,13 @@
 import crypto from "crypto";
-import fs from "fs/promises";
 import path from "path";
 import mongoose from "mongoose";
 import Service from "../models/Service.js";
 import ServiceRequest from "../models/ServiceRequest.js";
-import { uploadDir } from "../middlewares/upload.middleware.js";
+import {
+  deleteCloudinaryAssets,
+  deleteImageByUrl,
+  uploadImageBufferToCloudinary,
+} from "../services/cloudinary.service.js";
 
 const STAFF_ALLOWED_STATUSES = [
   "Pending",
@@ -14,22 +17,6 @@ const STAFF_ALLOWED_STATUSES = [
   "Completed",
 ];
 
-const cleanupUploadedFile = async (file) => {
-  if (!file?.path) return;
-  try {
-    await fs.unlink(file.path);
-  } catch {
-    // Ignore cleanup errors if the file was already removed
-  }
-};
-
-const cleanupAllUploadedFiles = async (req) => {
-  const files = [];
-  if (req.file) files.push(req.file);
-  if (Array.isArray(req.files)) files.push(...req.files);
-  await Promise.all(files.map(cleanupUploadedFile));
-};
-
 const cleanupImageIfUnused = async (imageUrl, excludeRequestId) => {
   if (!imageUrl || typeof imageUrl !== "string") return;
   const stillReferenced = await ServiceRequest.exists({
@@ -38,13 +25,7 @@ const cleanupImageIfUnused = async (imageUrl, excludeRequestId) => {
   });
   if (stillReferenced) return;
 
-  const filename = path.basename(imageUrl);
-  if (!filename) return;
-  try {
-    await fs.unlink(path.join(uploadDir, filename));
-  } catch {
-    // Ignore cleanup errors if the file was already removed
-  }
+  await deleteImageByUrl(imageUrl);
 };
 
 const buildFileMap = (req) => {
@@ -90,7 +71,7 @@ const validateAndBuildFormResponses = (
   fileMap,
 ) => {
   if (!Array.isArray(formFields) || formFields.length === 0) {
-    return { formResponses: [], error: null };
+    return { formResponses: [], pendingUploads: [], error: null };
   }
 
   const submittedMap = new Map();
@@ -103,6 +84,7 @@ const validateAndBuildFormResponses = (
   }
 
   const formResponses = [];
+  const pendingUploads = [];
 
   for (const field of formFields) {
     const sub = submittedMap.get(field.fieldId) || {};
@@ -114,6 +96,7 @@ const validateAndBuildFormResponses = (
       if (field.required && !uploadedFile) {
         return {
           formResponses: [],
+          pendingUploads: [],
           error: `"${field.label}" is required for "${serviceTitle}".`,
         };
       }
@@ -127,24 +110,31 @@ const validateAndBuildFormResponses = (
           .join(", ");
         return {
           formResponses: [],
+          pendingUploads: [],
           error: `"${field.label}" for "${serviceTitle}" only accepts: ${expected}.`,
         };
       }
 
+      const responseIndex = formResponses.length;
       formResponses.push({
         fieldId: field.fieldId,
         label: field.label,
         type: field.type,
         value: "",
-        fileUrl: uploadedFile ? `/uploads/${uploadedFile.filename}` : "",
+        fileUrl: "",
         fileName: uploadedFile ? uploadedFile.originalname || "" : "",
       });
+
+      if (uploadedFile) {
+        pendingUploads.push({ responseIndex, file: uploadedFile });
+      }
     } else {
       const value = typeof sub.value === "string" ? sub.value.trim() : "";
 
       if (field.required && !value) {
         return {
           formResponses: [],
+          pendingUploads: [],
           error: `"${field.label}" is required for "${serviceTitle}".`,
         };
       }
@@ -158,6 +148,7 @@ const validateAndBuildFormResponses = (
       ) {
         return {
           formResponses: [],
+          pendingUploads: [],
           error: `Invalid selection for "${field.label}" in "${serviceTitle}".`,
         };
       }
@@ -173,7 +164,7 @@ const validateAndBuildFormResponses = (
     }
   }
 
-  return { formResponses, error: null };
+  return { formResponses, pendingUploads, error: null };
 };
 
 const buildRequestNumber = () => {
@@ -190,6 +181,7 @@ const findOwnedRequest = async (id, userId) => {
 // POST /api/requests - Create one ServiceRequest per selected service
 export const createRequest = async (req, res, next) => {
   const createdDocs = [];
+  const uploadedAssets = [];
 
   try {
     let { services, serviceName, description } = req.body || {};
@@ -199,7 +191,6 @@ export const createRequest = async (req, res, next) => {
       try {
         services = JSON.parse(services);
       } catch {
-        await cleanupAllUploadedFiles(req);
         return res.status(400).json({
           success: false,
           message: "Invalid services data.",
@@ -218,7 +209,6 @@ export const createRequest = async (req, res, next) => {
         const title = String(item?.title || item?.name || "").trim();
 
         if (!serviceId || !title) {
-          await cleanupAllUploadedFiles(req);
           return res.status(400).json({
             success: false,
             message: "Each selected service must include an id and a title.",
@@ -253,7 +243,6 @@ export const createRequest = async (req, res, next) => {
         const dbService = isObjectId ? dbServiceMap.get(serviceId) : null;
 
         if (isObjectId && !dbService) {
-          await cleanupAllUploadedFiles(req);
           return res.status(400).json({
             success: false,
             message: `Service "${title}" is unavailable or no longer active.`,
@@ -276,16 +265,18 @@ export const createRequest = async (req, res, next) => {
         );
         const formFields = dbService?.formFields || [];
 
-        const { formResponses, error: formError } =
-          validateAndBuildFormResponses(
-            resolvedTitle,
-            formFields,
-            item?.formResponses,
-            fileMap,
-          );
+        const {
+          formResponses,
+          pendingUploads,
+          error: formError,
+        } = validateAndBuildFormResponses(
+          resolvedTitle,
+          formFields,
+          item?.formResponses,
+          fileMap,
+        );
 
         if (formError) {
-          await cleanupAllUploadedFiles(req);
           return res.status(400).json({
             success: false,
             message: formError,
@@ -319,6 +310,7 @@ export const createRequest = async (req, res, next) => {
           description: safeDescription,
           snapshot,
           formResponses,
+          pendingUploads,
           fee: resolvedFee,
         });
       }
@@ -330,7 +322,6 @@ export const createRequest = async (req, res, next) => {
       const paymentReceiptFile = fileMap.get("image") || null;
 
       if (totalCartFee > 0 && !paymentReceiptFile) {
-        await cleanupAllUploadedFiles(req);
         return res.status(400).json({
           success: false,
           message:
@@ -338,9 +329,30 @@ export const createRequest = async (req, res, next) => {
         });
       }
 
-      const paymentImageUrl = paymentReceiptFile
-        ? `/uploads/${paymentReceiptFile.filename}`
-        : "";
+      // Upload validated service attachments and receipt to Cloudinary
+      await Promise.all(
+        preparedRequests.flatMap((entry) =>
+          entry.pendingUploads.map(async ({ responseIndex, file }) => {
+            const uploaded = await uploadImageBufferToCloudinary(
+              file,
+              "requests/attachments",
+            );
+            uploadedAssets.push(uploaded);
+            entry.formResponses[responseIndex].fileUrl = uploaded.url;
+          }),
+        ),
+      );
+
+      let paymentImageUrl = "";
+      if (paymentReceiptFile) {
+        const uploadedReceipt = await uploadImageBufferToCloudinary(
+          paymentReceiptFile,
+          "requests/receipts",
+        );
+        uploadedAssets.push(uploadedReceipt);
+        paymentImageUrl = uploadedReceipt.url;
+      }
+
       const studentName = `${req.user.firstName || ""} ${
         req.user.lastName || ""
       }`.trim();
@@ -376,7 +388,6 @@ export const createRequest = async (req, res, next) => {
     }
 
     if (!serviceName?.trim() || !description?.trim()) {
-      await cleanupAllUploadedFiles(req);
       return res.status(400).json({
         success: false,
         message: "Please select at least one service before submitting.",
@@ -384,6 +395,15 @@ export const createRequest = async (req, res, next) => {
     }
 
     const paymentReceiptFile = fileMap.get("image") || null;
+    let paymentImageUrl = "";
+    if (paymentReceiptFile) {
+      const uploadedReceipt = await uploadImageBufferToCloudinary(
+        paymentReceiptFile,
+        "requests/receipts",
+      );
+      uploadedAssets.push(uploadedReceipt);
+      paymentImageUrl = uploadedReceipt.url;
+    }
 
     const created = await ServiceRequest.create({
       user: req.user._id,
@@ -395,7 +415,7 @@ export const createRequest = async (req, res, next) => {
       description: description.trim(),
       services: [],
       formResponses: [],
-      imageUrl: paymentReceiptFile ? `/uploads/${paymentReceiptFile.filename}` : "",
+      imageUrl: paymentImageUrl,
       totalFee: 0,
       status: "Pending",
     });
@@ -412,7 +432,7 @@ export const createRequest = async (req, res, next) => {
         _id: { $in: createdDocs.map((d) => d._id) },
       }).catch(() => {});
     }
-    await cleanupAllUploadedFiles(req);
+    await deleteCloudinaryAssets(uploadedAssets);
 
     if (error.name === "ValidationError") {
       return res.status(400).json({
@@ -465,6 +485,8 @@ export const getRequestById = async (req, res, next) => {
 
 // PUT /api/requests/:id - Update request (Pending only, Student)
 export const updateRequest = async (req, res, next) => {
+  const uploadedAssets = [];
+
   try {
     const fileMap = buildFileMap(req);
     let { serviceName, description, formResponses } = req.body || {};
@@ -473,7 +495,6 @@ export const updateRequest = async (req, res, next) => {
       try {
         formResponses = JSON.parse(formResponses);
       } catch {
-        await cleanupAllUploadedFiles(req);
         return res.status(400).json({
           success: false,
           message: "Invalid form responses data.",
@@ -484,7 +505,6 @@ export const updateRequest = async (req, res, next) => {
     const request = await findOwnedRequest(req.params.id, req.user._id);
 
     if (!request) {
-      await cleanupAllUploadedFiles(req);
       return res.status(404).json({
         success: false,
         message: "Request not found",
@@ -492,7 +512,6 @@ export const updateRequest = async (req, res, next) => {
     }
 
     if (request.status !== "Pending") {
-      await cleanupAllUploadedFiles(req);
       return res.status(400).json({
         success: false,
         message: "Only pending requests can be updated",
@@ -518,7 +537,6 @@ export const updateRequest = async (req, res, next) => {
 
     if (!hasServiceRef && serviceName !== undefined) {
       if (typeof serviceName !== "string" || serviceName.trim().length < 3) {
-        await cleanupAllUploadedFiles(req);
         return res.status(400).json({
           success: false,
           message: "Service name must be at least 3 characters.",
@@ -529,7 +547,6 @@ export const updateRequest = async (req, res, next) => {
 
     if (description !== undefined) {
       if (typeof description !== "string" || description.trim().length < 10) {
-        await cleanupAllUploadedFiles(req);
         return res.status(400).json({
           success: false,
           message: "Description must be at least 10 characters.",
@@ -539,10 +556,11 @@ export const updateRequest = async (req, res, next) => {
     }
 
     const filesToRemoveAfterSave = [];
+    let pendingFieldUploads = [];
+    let nextResponses = null;
 
     if (formResponses !== undefined) {
       if (!Array.isArray(formResponses)) {
-        await cleanupAllUploadedFiles(req);
         return res.status(400).json({
           success: false,
           message: "Form responses must be an array.",
@@ -575,7 +593,8 @@ export const updateRequest = async (req, res, next) => {
               acceptedFileTypes: [],
             }));
 
-      const nextResponses = [];
+      nextResponses = [];
+      pendingFieldUploads = [];
 
       for (const field of fieldDefs) {
         const prev = existingMap.get(field.fieldId);
@@ -591,7 +610,6 @@ export const updateRequest = async (req, res, next) => {
             uploadedFile &&
             !isFileMatchingAcceptedTypes(uploadedFile, field.acceptedFileTypes)
           ) {
-            await cleanupAllUploadedFiles(req);
             const expected = (field.acceptedFileTypes || [])
               .filter((e) => e.toLowerCase() !== "pdf")
               .map((e) => e.toUpperCase())
@@ -604,19 +622,19 @@ export const updateRequest = async (req, res, next) => {
 
           let fileUrl = prev?.fileUrl || "";
           let fileName = prev?.fileName || "";
+          const responseIndex = nextResponses.length;
 
           if (uploadedFile) {
             if (fileUrl) filesToRemoveAfterSave.push(fileUrl);
-            fileUrl = `/uploads/${uploadedFile.filename}`;
             fileName = uploadedFile.originalname || "";
+            pendingFieldUploads.push({ responseIndex, file: uploadedFile });
           } else if (removeExisting) {
             if (fileUrl) filesToRemoveAfterSave.push(fileUrl);
             fileUrl = "";
             fileName = "";
           }
 
-          if (field.required && !fileUrl) {
-            await cleanupAllUploadedFiles(req);
+          if (field.required && !fileUrl && !uploadedFile) {
             return res.status(400).json({
               success: false,
               message: `"${field.label}" is required.`,
@@ -638,7 +656,6 @@ export const updateRequest = async (req, res, next) => {
               : prev?.value || "";
 
           if (field.required && !value) {
-            await cleanupAllUploadedFiles(req);
             return res.status(400).json({
               success: false,
               message: `"${field.label}" is required.`,
@@ -652,7 +669,6 @@ export const updateRequest = async (req, res, next) => {
             field.options.length > 0 &&
             !field.options.includes(value)
           ) {
-            await cleanupAllUploadedFiles(req);
             return res.status(400).json({
               success: false,
               message: `Invalid selection for "${field.label}".`,
@@ -669,16 +685,34 @@ export const updateRequest = async (req, res, next) => {
           });
         }
       }
+    }
 
+    // Upload replacement files to Cloudinary only after all validations succeed
+    if (nextResponses) {
+      await Promise.all(
+        pendingFieldUploads.map(async ({ responseIndex, file }) => {
+          const uploaded = await uploadImageBufferToCloudinary(
+            file,
+            "requests/attachments",
+          );
+          uploadedAssets.push(uploaded);
+          nextResponses[responseIndex].fileUrl = uploaded.url;
+        }),
+      );
       request.formResponses = nextResponses;
     }
 
     if (hasPaymentFile) {
       const nextReceipt = fileMap.get("image");
+      const uploadedReceipt = await uploadImageBufferToCloudinary(
+        nextReceipt,
+        "requests/receipts",
+      );
+      uploadedAssets.push(uploadedReceipt);
       if (request.imageUrl) {
         filesToRemoveAfterSave.push(request.imageUrl);
       }
-      request.imageUrl = `/uploads/${nextReceipt.filename}`;
+      request.imageUrl = uploadedReceipt.url;
     }
 
     await request.save();
@@ -693,7 +727,7 @@ export const updateRequest = async (req, res, next) => {
       data: request,
     });
   } catch (error) {
-    await cleanupAllUploadedFiles(req);
+    await deleteCloudinaryAssets(uploadedAssets);
 
     if (error.name === "ValidationError") {
       return res.status(400).json({

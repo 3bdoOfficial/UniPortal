@@ -493,7 +493,7 @@ export default function ReviewsPage() {
             <thead>
               <tr>
                 <th style={styles.th}>#</th>
-                <th style={styles.th}>Service &amp; Request</th>
+                <th style={styles.th}>Service & Request</th>
                 <th style={styles.th}>Reviewer</th>
                 <th style={styles.th}>Rating</th>
                 <th style={styles.th}>Comment</th>
@@ -723,7 +723,7 @@ export default function ReviewsPage() {
             </form>
           )}
 
-          {(user && isStudent && eligibleRequests.length === 0 && !editingReview) && (
+          {user && isStudent && eligibleRequests.length === 0 && !editingReview && (
             <>
               {error && <div style={styles.error}>{error}</div>}
               {successMsg && <div style={styles.success}>{successMsg}</div>}

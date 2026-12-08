@@ -1,16 +1,22 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Camera, Trash2 } from "lucide-react";
 import { useAuth } from "../context/AuthCtx";
 import { authService } from "../services/authService";
+import { resolveImageUrl } from "../utils/imageUrl";
 import {
   validateLettersField,
   validateEmailField,
   validatePhoneField,
 } from "../utils/validation";
 
+const ALLOWED_AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+
 export default function ProfilePage() {
   const { user, setUser, loading, logoutUser } = useAuth();
   const navigate = useNavigate();
+  const fileInputRef = useRef(null);
 
   const role = user?.role || "student";
 
@@ -18,6 +24,11 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarError, setAvatarError] = useState("");
+  const [avatarSuccess, setAvatarSuccess] = useState("");
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState("");
 
   const [formData, setFormData] = useState({
     firstName: "",
@@ -113,6 +124,72 @@ export default function ProfilePage() {
     setSuccess("");
   };
 
+  const handleAvatarFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !user) return;
+
+    setAvatarError("");
+    setAvatarSuccess("");
+
+    if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
+      setAvatarError("Only JPG, PNG, and WEBP images are allowed.");
+      return;
+    }
+
+    if (file.size > MAX_AVATAR_BYTES) {
+      setAvatarError("Profile photo must not exceed 5 MB.");
+      return;
+    }
+
+    setAvatarBusy(true);
+    try {
+      const response = await authService.uploadProfileAvatar(file);
+      const updatedUser = response.user || response.data?.user || response.data;
+      if (updatedUser) {
+        setUser((prev) => ({ ...(prev || {}), ...updatedUser }));
+      }
+      setFailedAvatarUrl("");
+      setAvatarSuccess(
+        response.message || "Profile photo updated successfully.",
+      );
+    } catch (err) {
+      setAvatarError(
+        err.response?.data?.message || "Could not upload profile photo.",
+      );
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    if (!user?.avatarUrl || avatarBusy) return;
+
+    setAvatarBusy(true);
+    setAvatarError("");
+    setAvatarSuccess("");
+
+    try {
+      const response = await authService.deleteProfileAvatar();
+      const updatedUser = response.user || response.data?.user || response.data;
+      setUser((prev) => ({
+        ...(prev || {}),
+        ...(updatedUser || {}),
+        avatarUrl: "",
+      }));
+      setFailedAvatarUrl("");
+      setAvatarSuccess(
+        response.message || "Profile photo removed successfully.",
+      );
+    } catch (err) {
+      setAvatarError(
+        err.response?.data?.message || "Could not remove profile photo.",
+      );
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
   const handleLogout = () => {
     const currentRole = user?.role;
     logoutUser();
@@ -141,9 +218,14 @@ export default function ProfilePage() {
     faculty: "",
     department: "",
     academicYear: "",
+    avatarUrl: "",
     role: "student",
     ...user,
   };
+
+  const resolvedAvatarUrl = resolveImageUrl(currentUser.avatarUrl);
+  const showAvatarImage =
+    Boolean(resolvedAvatarUrl) && failedAvatarUrl !== resolvedAvatarUrl;
 
   const portalTitle =
     role === "admin"
@@ -202,16 +284,86 @@ export default function ProfilePage() {
         </div>
 
         <div style={styles.profileHeader}>
-          <div style={styles.avatar}>
-            {(currentUser.firstName || "S").charAt(0).toUpperCase()}
+          <div style={styles.profileIdentity}>
+            <div style={styles.avatar}>
+              {showAvatarImage ? (
+                <img
+                  src={resolvedAvatarUrl}
+                  alt={fullName}
+                  style={styles.avatarImage}
+                  onError={() => setFailedAvatarUrl(resolvedAvatarUrl)}
+                />
+              ) : (
+                (currentUser.firstName || "U").charAt(0).toUpperCase()
+              )}
+            </div>
+
+            <div>
+              <h2 style={styles.name}>{fullName}</h2>
+              <p style={styles.email}>
+                {currentUser.email || "User Email"}
+              </p>
+              {!showAvatarImage && (
+                <span style={styles.avatarHint}>
+                  JPG, PNG, or WEBP up to 5 MB
+                </span>
+              )}
+            </div>
           </div>
 
-          <div>
-            <h2 style={styles.name}>{fullName}</h2>
-            <p style={styles.email}>
-              {currentUser.email || "Student Email"}
-            </p>
-          </div>
+          {user && (
+            <div style={styles.avatarActionsWrap}>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleAvatarFileChange}
+                style={{ display: "none" }}
+                aria-label="Upload profile photo"
+              />
+
+              <div style={styles.avatarButtonsRow}>
+                <button
+                  type="button"
+                  disabled={avatarBusy}
+                  onClick={() => fileInputRef.current?.click()}
+                  style={styles.avatarUploadBtn}
+                >
+                  <Camera size={15} />
+                  <span>
+                    {avatarBusy
+                      ? "Updating..."
+                      : currentUser.avatarUrl
+                        ? "Change Photo"
+                        : "Upload Photo"}
+                  </span>
+                </button>
+
+                {currentUser.avatarUrl && (
+                  <button
+                    type="button"
+                    disabled={avatarBusy}
+                    onClick={handleRemoveAvatar}
+                    style={styles.avatarRemoveBtn}
+                  >
+                    <Trash2 size={15} />
+                    <span>Remove</span>
+                  </button>
+                )}
+              </div>
+
+              {avatarError && (
+                <p style={styles.avatarFeedbackError} role="alert">
+                  {avatarError}
+                </p>
+              )}
+              {avatarSuccess && (
+                <p style={styles.avatarFeedbackSuccess} role="status">
+                  {avatarSuccess}
+                </p>
+              )}
+            </div>
+          )}
         </div>
 
         <form onSubmit={handleSave} style={styles.form}>
@@ -526,6 +678,8 @@ const styles = {
   profileHeader: {
     display: "flex",
     alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
     gap: "18px",
     backgroundColor: "#FFFFFF",
     border: "1px solid #C6D6EC",
@@ -534,18 +688,98 @@ const styles = {
     marginBottom: "20px",
   },
 
+  profileIdentity: {
+    display: "flex",
+    alignItems: "center",
+    gap: "18px",
+    minWidth: 0,
+  },
+
   avatar: {
-    width: "65px",
-    height: "65px",
+    width: "76px",
+    height: "76px",
     borderRadius: "50%",
     backgroundColor: "#3D6DA3",
     color: "#FFFFFF",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    fontSize: "26px",
+    fontSize: "28px",
     fontWeight: "bold",
     flexShrink: 0,
+    overflow: "hidden",
+    border: "2px solid #C6D6EC",
+  },
+
+  avatarImage: {
+    width: "100%",
+    height: "100%",
+    objectFit: "cover",
+    display: "block",
+  },
+
+  avatarHint: {
+    display: "inline-block",
+    marginTop: "4px",
+    fontSize: "12px",
+    color: "#64748b",
+    fontWeight: "500",
+  },
+
+  avatarActionsWrap: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-end",
+    gap: "8px",
+  },
+
+  avatarButtonsRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
+    flexWrap: "wrap",
+  },
+
+  avatarUploadBtn: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "6px",
+    backgroundColor: "#1A3E6C",
+    color: "#FFFFFF",
+    border: "none",
+    borderRadius: "8px",
+    padding: "9px 14px",
+    fontSize: "13px",
+    fontWeight: "700",
+    cursor: "pointer",
+  },
+
+  avatarRemoveBtn: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "6px",
+    backgroundColor: "#fef2f2",
+    color: "#b91c1c",
+    border: "1px solid #fecaca",
+    borderRadius: "8px",
+    padding: "8px 13px",
+    fontSize: "13px",
+    fontWeight: "700",
+    cursor: "pointer",
+  },
+
+  avatarFeedbackError: {
+    margin: 0,
+    fontSize: "12.5px",
+    fontWeight: "600",
+    color: "#dc2626",
+  },
+
+  avatarFeedbackSuccess: {
+    margin: 0,
+    fontSize: "12.5px",
+    fontWeight: "600",
+    color: "#047857",
   },
 
   name: {

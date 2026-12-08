@@ -1,9 +1,45 @@
 import api from "./api";
 
+const buildServiceQueryParams = (params = {}, includeStatus = false) => {
+  const query = {};
+  if (params.page) query.page = params.page;
+  if (params.limit) query.limit = params.limit;
+  if (params.q && String(params.q).trim()) {
+    query.q = String(params.q).trim();
+  }
+  if (params.category && params.category !== "All") {
+    query.category = params.category;
+  }
+  if (params.feeType && params.feeType !== "all") {
+    query.feeType = params.feeType;
+  }
+  if (params.sortBy && params.sortBy !== "relevance") {
+    query.sortBy = params.sortBy;
+  }
+  if (includeStatus && params.status && params.status !== "all") {
+    query.status = params.status;
+  }
+  return Object.keys(query).length > 0 ? query : undefined;
+};
+
 export const serviceCatalogService = {
-  // Public: get all active (published) services from MongoDB
-  getPublicServices: async () => {
-    const response = await api.get("/services");
+  // Public: get active (published) services from MongoDB (paginated when page/limit provided)
+  getPublicServices: async (params = {}) => {
+    const query = buildServiceQueryParams(params, false);
+    const response = await api.get("/services", { params: query });
+    return response.data;
+  },
+
+  // Public: YouTube-style backend title & close-title suggestions for active services
+  getServiceSuggestions: async ({ q, category = "All", feeType = "all", limit = 8 } = {}) => {
+    const clean = typeof q === "string" ? q.trim() : "";
+    if (!clean) return { success: true, suggestions: [] };
+
+    const params = { q: clean, limit };
+    if (category && category !== "All") params.category = category;
+    if (feeType && feeType !== "all") params.feeType = feeType;
+
+    const response = await api.get("/services/suggestions", { params });
     return response.data;
   },
 
@@ -13,9 +49,30 @@ export const serviceCatalogService = {
     return response.data;
   },
 
-  // Staff only: get shared list of all services (active + draft)
-  getManageServices: async () => {
-    const response = await api.get("/services/manage");
+  // Staff only: get shared list of services (active + draft; paginated when page/limit provided)
+  getManageServices: async (params = {}) => {
+    const query = buildServiceQueryParams(params, true);
+    const response = await api.get("/services/manage", { params: query });
+    return response.data;
+  },
+
+  // Staff only: YouTube-style backend title suggestions across all/filtered services
+  getManageServiceSuggestions: async ({
+    q,
+    category = "All",
+    feeType = "all",
+    status = "all",
+    limit = 8,
+  } = {}) => {
+    const clean = typeof q === "string" ? q.trim() : "";
+    if (!clean) return { success: true, suggestions: [] };
+
+    const params = { q: clean, limit };
+    if (category && category !== "All") params.category = category;
+    if (feeType && feeType !== "all") params.feeType = feeType;
+    if (status && status !== "all") params.status = status;
+
+    const response = await api.get("/services/manage/suggestions", { params });
     return response.data;
   },
 

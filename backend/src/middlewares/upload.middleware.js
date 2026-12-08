@@ -1,39 +1,10 @@
-
-import fs from "fs";
 import multer from "multer";
-import path from "path";
-import { fileURLToPath } from "url";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+// Store incoming files in memory first so auth, roles, and payloads are verified before uploading to Cloudinary
+const storage = multer.memoryStorage();
 
-// مكان حفظ الصور: backend/uploads
-export const uploadDir = path.resolve(__dirname, "../../uploads");
-fs.mkdirSync(uploadDir, { recursive: true });
-
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    fs.mkdirSync(uploadDir, { recursive: true });
-    cb(null, uploadDir);
-  },
-
-  filename: (req, file, cb) => {
-    const extension = path.extname(file.originalname).toLowerCase();
-    const uniqueName = `${Date.now()}-${Math.round(
-      Math.random() * 1e9
-    )}${extension}`;
-
-    cb(null, uniqueName);
-  },
-});
-
-// أنواع الصور المسموح بها
 const fileFilter = (req, file, cb) => {
-  const allowedTypes = [
-    "image/jpeg",
-    "image/png",
-    "image/webp",
-  ];
+  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
   if (allowedTypes.includes(file.mimetype)) {
     cb(null, true);
@@ -55,4 +26,5 @@ const upload = multer({
 
 export const uploadRequestImage = upload.single("image");
 export const uploadAnnouncementImage = upload.single("image");
+export const uploadProfileAvatar = upload.single("image");
 export const uploadRequestFiles = upload.any();

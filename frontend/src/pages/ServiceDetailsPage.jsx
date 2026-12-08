@@ -190,7 +190,7 @@ export default function ServiceDetailsPage() {
         <div style={styles.fieldsSection}>
           <div style={styles.fieldsHeader}>
             <h2 style={styles.fieldsTitle}>
-              Required Information &amp; Attachments ({fields.length})
+              Required Information & Attachments ({fields.length})
             </h2>
             <span style={styles.fieldsSubtitle}>
               Filled inside your Cart before checkout
@@ -278,7 +278,7 @@ export default function ServiceDetailsPage() {
               {inCart && (
                 <Link to="/cart" style={styles.cartLinkBtn}>
                   <ShoppingCart size={16} />
-                  <span>Go to Cart &amp; Fill Fields →</span>
+                  <span>Go to Cart & Fill Fields →</span>
                 </Link>
               )}
             </>

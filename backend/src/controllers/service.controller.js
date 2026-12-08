@@ -4,6 +4,374 @@ import Service from "../models/Service.js";
 const ALLOWED_STATUSES = ["active", "draft"];
 const ALLOWED_FIELD_TYPES = ["text", "textarea", "file", "select"];
 const ALLOWED_FILE_EXTENSIONS = ["jpg", "jpeg", "png", "webp"];
+const ALLOWED_SORTS = ["relevance", "name-asc", "fee-asc", "fee-desc"];
+
+const normalizeSearchText = (value) =>
+  String(value || "")
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, " ");
+
+const tokenizeSearch = (query) => {
+  const clean = normalizeSearchText(query);
+  if (!clean) return [];
+  return Array.from(new Set(clean.split(" ").filter(Boolean)));
+};
+
+const levenshteinWithinOne = (a, b) => {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i += 1;
+      j += 1;
+    } else {
+      edits += 1;
+      if (edits > 1) return false;
+      if (a.length > b.length) {
+        i += 1;
+      } else if (b.length > a.length) {
+        j += 1;
+      } else {
+        i += 1;
+        j += 1;
+      }
+    }
+  }
+
+  if (i < a.length || j < b.length) {
+    edits += 1;
+  }
+
+  return edits <= 1;
+};
+
+const hasFuzzyWordMatch = (token, text) => {
+  if (token.length < 3 || !text) return false;
+  const words = text.split(/[^a-z0-9\u0600-\u06ff]+/i).filter(Boolean);
+  return words.some(
+    (word) => word.startsWith(token) || levenshteinWithinOne(token, word),
+  );
+};
+
+/**
+ * Scores a service against a search query (exact, prefix, token, and close fuzzy matches).
+ * Mirrors the announcement search scoring logic so both pages behave consistently.
+ */
+const scoreServiceMatch = (service, rawQuery, titleOnly = false) => {
+  const normalizedQuery = normalizeSearchText(rawQuery);
+  if (!normalizedQuery) return 1;
+
+  const tokens = tokenizeSearch(normalizedQuery);
+  const title = normalizeSearchText(service.title);
+  const category = normalizeSearchText(service.category);
+  const department = titleOnly ? "" : normalizeSearchText(service.department);
+  const description = titleOnly ? "" : normalizeSearchText(service.description);
+  const keywords = (service.keywords || []).map(normalizeSearchText);
+
+  let score = 0;
+
+  if (title === normalizedQuery) {
+    score += 300;
+  } else if (title.startsWith(normalizedQuery)) {
+    score += 180;
+  } else if (title.includes(normalizedQuery)) {
+    score += 120;
+  }
+
+  for (const kw of keywords) {
+    if (kw === normalizedQuery) {
+      score += titleOnly ? 60 : 110;
+    } else if (kw.includes(normalizedQuery)) {
+      score += titleOnly ? 35 : 65;
+    }
+  }
+
+  let matchedTokenCount = 0;
+
+  for (const token of tokens) {
+    let tokenScore = 0;
+    const titleWords = title.split(/\s+/).filter(Boolean);
+
+    if (title === token) {
+      tokenScore += 110;
+    } else if (titleWords.some((w) => w === token)) {
+      tokenScore += 85;
+    } else if (titleWords.some((w) => w.startsWith(token))) {
+      tokenScore += 65;
+    } else if (title.includes(token)) {
+      tokenScore += 50;
+    } else if (hasFuzzyWordMatch(token, title)) {
+      tokenScore += 30;
+    }
+
+    for (const kw of keywords) {
+      if (kw === token) {
+        tokenScore += titleOnly ? 38 : 75;
+      } else if (kw.startsWith(token) || kw.includes(token)) {
+        tokenScore += titleOnly ? 24 : 45;
+      } else if (hasFuzzyWordMatch(token, kw)) {
+        tokenScore += titleOnly ? 12 : 22;
+      }
+    }
+
+    if (!titleOnly) {
+      if (category.includes(token)) {
+        tokenScore += 28;
+      }
+      if (department.includes(token)) {
+        tokenScore += 22;
+      }
+      if (description.includes(token)) {
+        tokenScore += 18;
+      } else if (hasFuzzyWordMatch(token, description)) {
+        tokenScore += 8;
+      }
+    } else if (category.includes(token)) {
+      tokenScore += 15;
+    }
+
+    if (tokenScore > 0) {
+      matchedTokenCount += 1;
+      score += tokenScore;
+    }
+  }
+
+  if (matchedTokenCount === 0) {
+    return 0;
+  }
+
+  // Require all (or >= 60% for multi-word) tokens to match when running full search
+  if (!titleOnly && tokens.length > 1 && matchedTokenCount < tokens.length) {
+    if (matchedTokenCount < Math.ceil(tokens.length * 0.6)) {
+      return 0;
+    }
+  }
+
+  if (service.popular) {
+    score += 5;
+  }
+
+  return score;
+};
+
+const buildServiceQueryFilter = (baseFilter = {}, queryParams = {}, allowStatusFilter = false) => {
+  const filter = { ...baseFilter };
+
+  if (
+    allowStatusFilter &&
+    typeof queryParams.status === "string" &&
+    ALLOWED_STATUSES.includes(queryParams.status.trim().toLowerCase())
+  ) {
+    filter.status = queryParams.status.trim().toLowerCase();
+  }
+
+  if (
+    typeof queryParams.category === "string" &&
+    queryParams.category.trim() &&
+    queryParams.category.trim() !== "All"
+  ) {
+    filter.category = queryParams.category.trim();
+  }
+
+  const feeType =
+    typeof queryParams.feeType === "string"
+      ? queryParams.feeType.trim().toLowerCase()
+      : "all";
+  if (feeType === "free") {
+    filter.fee = { $lte: 0 };
+  } else if (feeType === "paid") {
+    filter.fee = { $gt: 0 };
+  }
+
+  return filter;
+};
+
+const getDefaultSortOrder = (isManage) =>
+  isManage ? { updatedAt: -1, createdAt: -1 } : { popular: -1, createdAt: -1 };
+
+const getMongoSortSpec = (sortBy, isManage) => {
+  switch (sortBy) {
+    case "name-asc":
+      return { title: 1 };
+    case "fee-asc":
+      return { fee: 1, title: 1 };
+    case "fee-desc":
+      return { fee: -1, title: 1 };
+    default:
+      return getDefaultSortOrder(isManage);
+  }
+};
+
+const buildSuggestionsResponse = async ({
+  baseFilter = {},
+  queryParams = {},
+  allowStatusFilter = false,
+  isManage = false,
+}) => {
+  const q = typeof queryParams.q === "string" ? queryParams.q.trim() : "";
+  if (!q) {
+    return [];
+  }
+
+  const filter = buildServiceQueryFilter(
+    baseFilter,
+    queryParams,
+    allowStatusFilter,
+  );
+  const parsedLimit = Number(queryParams.limit);
+  const limit =
+    Number.isInteger(parsedLimit) && parsedLimit > 0
+      ? Math.min(parsedLimit, 12)
+      : 8;
+
+  const candidates = await Service.find(filter)
+    .select("_id title category keywords status popular fee createdAt")
+    .sort(getDefaultSortOrder(isManage))
+    .lean();
+
+  return candidates
+    .map((item) => ({
+      item,
+      score: scoreServiceMatch(item, q, true),
+    }))
+    .filter((entry) => entry.score > 0)
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        Number(Boolean(b.item.popular)) - Number(Boolean(a.item.popular)) ||
+        new Date(b.item.createdAt) - new Date(a.item.createdAt),
+    )
+    .slice(0, limit)
+    .map(({ item }) => ({
+      _id: item._id,
+      title: item.title,
+      category: item.category,
+      status: item.status,
+      popular: Boolean(item.popular),
+      fee: Number(item.fee) || 0,
+    }));
+};
+
+const queryCatalogServices = async ({
+  baseFilter = {},
+  queryParams = {},
+  allowStatusFilter = false,
+  isManage = false,
+}) => {
+  const filter = buildServiceQueryFilter(
+    baseFilter,
+    queryParams,
+    allowStatusFilter,
+  );
+  const q = typeof queryParams.q === "string" ? queryParams.q.trim() : "";
+  const rawSortBy =
+    typeof queryParams.sortBy === "string" ? queryParams.sortBy.trim() : "";
+  const sortBy = ALLOWED_SORTS.includes(rawSortBy) ? rawSortBy : "relevance";
+
+  const hasPageParam = queryParams.page !== undefined;
+  const parsedPage = Number(queryParams.page);
+  const parsedLimit = Number(queryParams.limit);
+  const requestedPage =
+    Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+  const limit =
+    Number.isInteger(parsedLimit) && parsedLimit > 0
+      ? Math.min(parsedLimit, 50)
+      : hasPageParam
+        ? 6
+        : 0;
+
+  const categories = (await Service.distinct("category", baseFilter))
+    .filter(Boolean)
+    .sort((a, b) => String(a).localeCompare(String(b)));
+
+  if (q) {
+    const candidates = await Service.find(filter).sort(
+      getDefaultSortOrder(isManage),
+    );
+
+    const ranked = candidates
+      .map((doc) => ({
+        doc,
+        score: scoreServiceMatch(doc, q, false),
+      }))
+      .filter((entry) => entry.score > 0)
+      .sort((a, b) => {
+        if (sortBy === "name-asc") {
+          return (
+            String(a.doc.title).localeCompare(String(b.doc.title)) ||
+            b.score - a.score
+          );
+        }
+        if (sortBy === "fee-asc") {
+          return (
+            (Number(a.doc.fee) || 0) - (Number(b.doc.fee) || 0) ||
+            b.score - a.score
+          );
+        }
+        if (sortBy === "fee-desc") {
+          return (
+            (Number(b.doc.fee) || 0) - (Number(a.doc.fee) || 0) ||
+            b.score - a.score
+          );
+        }
+        return (
+          b.score - a.score ||
+          Number(Boolean(b.doc.popular)) - Number(Boolean(a.doc.popular)) ||
+          new Date(b.doc.createdAt) - new Date(a.doc.createdAt)
+        );
+      })
+      .map((entry) => entry.doc);
+
+    const total = ranked.length;
+    const totalPages = limit > 0 ? Math.max(1, Math.ceil(total / limit)) : 1;
+    const safePage = Math.min(requestedPage, totalPages);
+    const skip = limit > 0 ? (safePage - 1) * limit : 0;
+    const data = limit > 0 ? ranked.slice(skip, skip + limit) : ranked;
+
+    return {
+      data,
+      total,
+      page: safePage,
+      limit,
+      totalPages,
+      hasPrevPage: limit > 0 ? safePage > 1 : false,
+      hasNextPage: limit > 0 ? safePage < totalPages : false,
+      categories,
+    };
+  }
+
+  const total = await Service.countDocuments(filter);
+  const totalPages = limit > 0 ? Math.max(1, Math.ceil(total / limit)) : 1;
+  const safePage = Math.min(requestedPage, totalPages);
+  const skip = limit > 0 ? (safePage - 1) * limit : 0;
+
+  let query = Service.find(filter).sort(getMongoSortSpec(sortBy, isManage));
+  if (sortBy === "name-asc") {
+    query = query.collation({ locale: "en", strength: 2 });
+  }
+  if (limit > 0) {
+    query = query.skip(skip).limit(limit);
+  }
+
+  const data = await query;
+
+  return {
+    data,
+    total,
+    page: safePage,
+    limit,
+    totalPages,
+    hasPrevPage: limit > 0 ? safePage > 1 : false,
+    hasNextPage: limit > 0 ? safePage < totalPages : false,
+    categories,
+  };
+};
 
 const normalizeStringList = (rawList) => {
   const list = Array.isArray(rawList)
@@ -188,36 +556,102 @@ const validateServicePayload = (body = {}) => {
   };
 };
 
-// GET /api/services - Public list of available (active) services
-export const getPublicServices = async (req, res, next) => {
+// GET /api/services/suggestions - YouTube-style title & close-title suggestions (active)
+export const getServiceSuggestions = async (req, res, next) => {
   try {
-    const services = await Service.find({ status: "active" }).sort({
-      popular: -1,
-      createdAt: -1,
+    const suggestions = await buildSuggestionsResponse({
+      baseFilter: { status: "active" },
+      queryParams: req.query,
+      allowStatusFilter: false,
+      isManage: false,
     });
 
     return res.status(200).json({
       success: true,
-      count: services.length,
-      data: services,
+      suggestions,
     });
   } catch (error) {
     next(error);
   }
 };
 
-// GET /api/services/manage - Shared list of all services (active + draft) for all Staff
-export const getManageServices = async (req, res, next) => {
+// GET /api/services/manage/suggestions - Staff YouTube-style title suggestions (all/filtered)
+export const getManageServiceSuggestions = async (req, res, next) => {
   try {
-    const services = await Service.find().sort({
-      updatedAt: -1,
-      createdAt: -1,
+    const suggestions = await buildSuggestionsResponse({
+      baseFilter: {},
+      queryParams: req.query,
+      allowStatusFilter: true,
+      isManage: true,
     });
 
     return res.status(200).json({
       success: true,
-      count: services.length,
-      data: services,
+      suggestions,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// GET /api/services - Public list of available (active) services (supports search & pagination)
+export const getPublicServices = async (req, res, next) => {
+  try {
+    const result = await queryCatalogServices({
+      baseFilter: { status: "active" },
+      queryParams: req.query,
+      allowStatusFilter: false,
+      isManage: false,
+    });
+
+    return res.status(200).json({
+      success: true,
+      count: result.data.length,
+      total: result.total,
+      page: result.page,
+      limit: result.limit,
+      totalPages: result.totalPages,
+      hasPrevPage: result.hasPrevPage,
+      hasNextPage: result.hasNextPage,
+      categories: result.categories,
+      data: result.data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// GET /api/services/manage - Shared list of services (active + draft) for Staff (supports search & pagination)
+export const getManageServices = async (req, res, next) => {
+  try {
+    const [result, totalAll, totalActive, totalDraft] = await Promise.all([
+      queryCatalogServices({
+        baseFilter: {},
+        queryParams: req.query,
+        allowStatusFilter: true,
+        isManage: true,
+      }),
+      Service.countDocuments({}),
+      Service.countDocuments({ status: "active" }),
+      Service.countDocuments({ status: "draft" }),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      count: result.data.length,
+      total: result.total,
+      page: result.page,
+      limit: result.limit,
+      totalPages: result.totalPages,
+      hasPrevPage: result.hasPrevPage,
+      hasNextPage: result.hasNextPage,
+      categories: result.categories,
+      stats: {
+        total: totalAll,
+        active: totalActive,
+        draft: totalDraft,
+      },
+      data: result.data,
     });
   } catch (error) {
     next(error);

@@ -1,0 +1,90 @@
+.uni-pagination {
+  margin-top: 22px;
+  padding: 14px 18px;
+  background-color: #ffffff;
+  border: 1px solid #c6d6ec;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.uni-pagination-summary {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.uni-pagination-summary strong {
+  color: #1a3e6c;
+}
+
+.uni-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.uni-page-numbers {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.uni-page-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid #c6d6ec;
+  background-color: #ffffff;
+  color: #1a3e6c;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.uni-page-btn:hover:not(:disabled):not(.active) {
+  background-color: #f9f3eb;
+  border-color: #3d6da3;
+}
+
+.uni-page-btn.active {
+  background-color: #1a3e6c;
+  border-color: #1a3e6c;
+  color: #ffffff;
+  cursor: default;
+}
+
+.uni-page-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.uni-page-ellipsis {
+  padding: 0 4px;
+  color: #64748b;
+  font-weight: 700;
+  font-size: 14px;
+  user-select: none;
+}
+
+@media (max-width: 640px) {
+  .uni-pagination {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .uni-pagination-controls {
+    justify-content: center;
+  }
+}
