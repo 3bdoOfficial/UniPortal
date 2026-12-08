@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { requestService } from "../services/requestService";
+import { ProtectedFileLink, ProtectedImage } from "../components/ProtectedFile";
 import { resolveImageUrl } from "../utils/imageUrl";
 
 const STATUS_STYLES = {
@@ -312,7 +313,7 @@ export default function RequestDetailsPage() {
                   {resp.type === "file" ? (
                     fileSrc ? (
                       <div>
-                        <img
+                        <ProtectedImage
                           src={fileSrc}
                           alt={resp.label}
                           style={{
@@ -325,10 +326,8 @@ export default function RequestDetailsPage() {
                             marginBottom: "0.4rem",
                           }}
                         />
-                        <a
+                        <ProtectedFileLink
                           href={fileSrc}
-                          target="_blank"
-                          rel="noreferrer"
                           style={{
                             fontSize: "0.85rem",
                             fontWeight: "700",
@@ -336,7 +335,7 @@ export default function RequestDetailsPage() {
                           }}
                         >
                           Open Full Image ({resp.fileName || "Attachment"}) →
-                        </a>
+                        </ProtectedFileLink>
                       </div>
                     ) : (
                       <span style={{ color: "#64748b", fontSize: "0.9rem" }}>
@@ -369,7 +368,7 @@ export default function RequestDetailsPage() {
             Payment Receipt Image
           </h3>
 
-          <img
+          <ProtectedImage
             src={uploadedImageUrl}
             alt="Payment receipt attachment"
             style={{

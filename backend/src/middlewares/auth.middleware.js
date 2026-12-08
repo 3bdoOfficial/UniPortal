@@ -34,6 +34,14 @@ export const protect = async (req, res, next) => {
       });
     }
 
+    // التحقق من أن التوكن لم يتم إبطاله عبر تسجيل الخروج
+    if ((decoded.tokenVersion ?? 0) !== (currentUser.tokenVersion ?? 0)) {
+      return res.status(401).json({
+        success: false,
+        message: "Session expired or logged out. Please log in again.",
+      });
+    }
+
     // حقن بيانات المستخدم داخل كائن الطلب req.user ليجدها الـ Controller جاهزة فوراً!
     req.user = currentUser;
     next();

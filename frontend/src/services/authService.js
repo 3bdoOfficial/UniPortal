@@ -11,6 +11,14 @@ export const authService = {
     return response.data;
   },
 
+  logout: async (token) => {
+    const config = token
+      ? { headers: { Authorization: `Bearer ${token}` } }
+      : undefined;
+    const response = await api.post("/auth/logout", null, config);
+    return response.data;
+  },
+
   getProfile: async () => {
     const response = await api.get("/auth/profile");
     return response.data;

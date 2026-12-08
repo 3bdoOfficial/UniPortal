@@ -30,6 +30,14 @@ export const AuthProvider = ({ children }) => {
     };
 
     verifySession();
+
+    const handleUnauthorized = () => {
+      setUser(null);
+    };
+    window.addEventListener("auth:unauthorized", handleUnauthorized);
+    return () => {
+      window.removeEventListener("auth:unauthorized", handleUnauthorized);
+    };
   }, []);
 
   // دالة حفظ الجلسة عند نجاح Login أو Register
@@ -38,10 +46,14 @@ export const AuthProvider = ({ children }) => {
     setUser(userData);
   };
 
-  // دالة إنهاء الجلسة (Client-Side Logout)
+  // دالة إنهاء الجلسة (مسح التوكن محلياً + إبطاله في السيرفر)
   const logoutUser = () => {
+    const token = localStorage.getItem("token");
     localStorage.removeItem("token");
     setUser(null);
+    if (token) {
+      authService.logout(token).catch(() => {});
+    }
   };
 
   return (

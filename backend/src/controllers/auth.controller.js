@@ -12,6 +12,17 @@ import {
   formatUser,
 } from "../utils/userHelpers.js";
 
+const signToken = (user) =>
+  jwt.sign(
+    {
+      id: user._id,
+      role: user.role,
+      tokenVersion: user.tokenVersion ?? 0,
+    },
+    JWT_SECRET,
+    { expiresIn: JWT_EXPIRES_IN || "7d" },
+  );
+
 // POST /api/auth/register (Student registration only)
 export const register = async (req, res, next) => {
   try {
@@ -121,9 +132,7 @@ export const register = async (req, res, next) => {
       password: hashedPassword,
     });
 
-    const token = jwt.sign({ id: user._id, role: user.role }, JWT_SECRET, {
-      expiresIn: JWT_EXPIRES_IN || "7d",
-    });
+    const token = signToken(user);
 
     return res.status(201).json({
       success: true,
@@ -167,15 +176,29 @@ export const login = async (req, res, next) => {
       });
     }
 
-    const token = jwt.sign({ id: user._id, role: user.role }, JWT_SECRET, {
-      expiresIn: JWT_EXPIRES_IN || "7d",
-    });
+    const token = signToken(user);
 
     return res.json({
       success: true,
       message: "Logged in successfully",
       token,
       user: formatUser(user),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// POST /api/auth/logout
+export const logout = async (req, res, next) => {
+  try {
+    await User.findByIdAndUpdate(req.user._id, {
+      $inc: { tokenVersion: 1 },
+    });
+
+    return res.json({
+      success: true,
+      message: "Logged out successfully",
     });
   } catch (error) {
     next(error);

@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { requestService } from "../services/requestService";
+import { ProtectedFileLink, ProtectedImage } from "../components/ProtectedFile";
 import { resolveImageUrl } from "../utils/imageUrl";
 
 const STAFF_REVIEW_STATUSES = [
@@ -443,15 +444,13 @@ export default function StaffRequestsPage() {
                                 {resp.type === "file" ? (
                                   fileUrl ? (
                                     <div>
-                                      <img
+                                      <ProtectedImage
                                         src={fileUrl}
                                         alt={resp.label}
                                         style={styles.previewImg}
                                       />
-                                      <a
+                                      <ProtectedFileLink
                                         href={fileUrl}
-                                        target="_blank"
-                                        rel="noreferrer"
                                         style={styles.openLink}
                                       >
                                         <span>
@@ -459,7 +458,7 @@ export default function StaffRequestsPage() {
                                           {resp.fileName || "File"})
                                         </span>
                                         <ExternalLink size={13} />
-                                      </a>
+                                      </ProtectedFileLink>
                                     </div>
                                   ) : (
                                     <span style={styles.mutedText}>
@@ -492,13 +491,11 @@ export default function StaffRequestsPage() {
                       {receiptUrl ? (
                         <div style={styles.receiptBox}>
                           {!brokenImages[req._id] ? (
-                            <a
+                            <ProtectedFileLink
                               href={receiptUrl}
-                              target="_blank"
-                              rel="noreferrer"
                               title="Click to open full payment receipt"
                             >
-                              <img
+                              <ProtectedImage
                                 src={receiptUrl}
                                 alt="Student payment receipt"
                                 style={styles.previewImg}
@@ -509,7 +506,7 @@ export default function StaffRequestsPage() {
                                   }))
                                 }
                               />
-                            </a>
+                            </ProtectedFileLink>
                           ) : (
                             <p style={styles.receiptMissingText}>
                               Could not load the payment receipt image from the
@@ -517,15 +514,13 @@ export default function StaffRequestsPage() {
                             </p>
                           )}
 
-                          <a
+                          <ProtectedFileLink
                             href={receiptUrl}
-                            target="_blank"
-                            rel="noreferrer"
                             style={styles.openLink}
                           >
                             <span>Open Full Payment Receipt</span>
                             <ExternalLink size={13} />
-                          </a>
+                          </ProtectedFileLink>
                         </div>
                       ) : fee > 0 ? (
                         <div style={styles.receiptWarningBox}>
