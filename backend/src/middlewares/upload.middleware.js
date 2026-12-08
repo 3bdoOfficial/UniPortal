@@ -24,6 +24,7 @@ const upload = multer({
   },
 });
 
+export const uploadRequestImage = upload.single("image");
 export const uploadAnnouncementImage = upload.single("image");
 export const uploadProfileAvatar = upload.single("image");
 export const uploadRequestFiles = upload.any();

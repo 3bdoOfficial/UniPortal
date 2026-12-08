@@ -10,6 +10,7 @@ const isFullWidthPage =
     pathname === "/profile" ||
     pathname === "/admin/profile" ||
     pathname === "/staff/profile" ||
+    pathname === "/staff/dashboard" ||
     pathname === "/services" ||
     pathname === "/reviews" ||
     pathname.startsWith("/requests");

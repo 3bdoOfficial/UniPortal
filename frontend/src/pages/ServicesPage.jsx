@@ -749,58 +749,58 @@ export default function ServicesPage() {
                         </div>
                       )}
 
-                    {isStaff ? (
-                      <div className="catalog-card-actions">
-                        {!isConfirmingDelete ? (
-                          <>
-                            <Link
-                              to={`/staff/services?edit=${serviceId}`}
-                              className="staff-card-btn"
-                            >
-                              <Edit3 size={14} />
-                              <span>Edit</span>
-                            </Link>
+                      {isStaff ? (
+                        <div className="catalog-card-actions">
+                          {!isConfirmingDelete ? (
+                            <>
+                              <Link
+                                to={`/staff/services?edit=${serviceId}`}
+                                className="staff-card-btn"
+                              >
+                                <Edit3 size={14} />
+                                <span>Edit</span>
+                              </Link>
 
-                            <button
-                              type="button"
-                              className="staff-card-btn danger"
-                              disabled={isDeleting}
-                              onClick={() => setConfirmDeleteId(serviceId)}
-                            >
-                              <Trash2 size={14} />
-                              <span>Delete</span>
-                            </button>
+                              <button
+                                type="button"
+                                className="staff-card-btn danger"
+                                disabled={isDeleting}
+                                onClick={() => setConfirmDeleteId(serviceId)}
+                              >
+                                <Trash2 size={14} />
+                                <span>Delete</span>
+                              </button>
 
-                            <Link
-                              to={`/staff/services/${serviceId}/builder`}
-                              className="staff-card-btn builder"
-                            >
-                              <SlidersHorizontal size={14} />
-                              <span>Fields ({fieldsCount})</span>
-                            </Link>
-                          </>
-                        ) : (
-                          <>
-                            <button
-                              type="button"
-                              className="staff-card-btn danger-solid"
-                              disabled={isDeleting}
-                              onClick={() => handleStaffDelete(serviceId)}
-                            >
-                              {isDeleting ? "Deleting..." : "Confirm Delete"}
-                            </button>
-                            <button
-                              type="button"
-                              className="staff-card-btn"
-                              disabled={isDeleting}
-                              onClick={() => setConfirmDeleteId(null)}
-                            >
-                              Cancel
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    ) : (
+                              <Link
+                                to={`/staff/services/${serviceId}/builder`}
+                                className="staff-card-btn builder"
+                              >
+                                <SlidersHorizontal size={14} />
+                                <span>Fields ({fieldsCount})</span>
+                              </Link>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                className="staff-card-btn danger-solid"
+                                disabled={isDeleting}
+                                onClick={() => handleStaffDelete(serviceId)}
+                              >
+                                {isDeleting ? "Deleting..." : "Confirm Delete"}
+                              </button>
+                              <button
+                                type="button"
+                                className="staff-card-btn"
+                                disabled={isDeleting}
+                                onClick={() => setConfirmDeleteId(null)}
+                              >
+                                Cancel
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      ) : (
                         <div className="catalog-card-actions">
                           {user?.role !== "admin" && (
                             <AddToCartButton
@@ -820,7 +820,7 @@ export default function ServicesPage() {
                             Details →
                           </Link>
                         </div>
-                    )}
+                      )}
                     </article>
                   );
                 })}

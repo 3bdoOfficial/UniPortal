@@ -812,143 +812,147 @@ export default function StaffServicesPage() {
         <>
           <div className="staff-list">
             {services.map((service) => {
-            const id = getServiceId(service);
-            const isDraft = service.status === "draft";
-            const fieldsCount = Array.isArray(service.formFields)
-              ? service.formFields.length
-              : 0;
-            const cannotPublish = isDraft && fieldsCount === 0;
-            const fee = Number(service.fee) || 0;
-            const isBusy = busyId === id;
-            const isConfirmingDelete = confirmDeleteId === id;
+              const id = getServiceId(service);
+              const isDraft = service.status === "draft";
+              const fieldsCount = Array.isArray(service.formFields)
+                ? service.formFields.length
+                : 0;
+              const cannotPublish = isDraft && fieldsCount === 0;
+              const fee = Number(service.fee) || 0;
+              const isBusy = busyId === id;
+              const isConfirmingDelete = confirmDeleteId === id;
 
-            return (
-              <article
-                key={id}
-                className={`staff-service-card ${isDraft ? "is-draft" : ""}`}
-              >
-                <div className="staff-card-top">
-                  <div className="staff-card-badges">
-                    <span
-                      className={`status-pill ${isDraft ? "draft" : "active"}`}
-                    >
-                      {isDraft ? "Draft (Unavailable)" : "Active (Available)"}
+              return (
+                <article
+                  key={id}
+                  className={`staff-service-card ${isDraft ? "is-draft" : ""}`}
+                >
+                  <div className="staff-card-top">
+                    <div className="staff-card-badges">
+                      <span
+                        className={`status-pill ${isDraft ? "draft" : "active"}`}
+                      >
+                        {isDraft ? "Draft (Unavailable)" : "Active (Available)"}
+                      </span>
+                      <span className="staff-category-pill">
+                        {service.category}
+                      </span>
+                      {service.popular && (
+                        <span className="staff-category-pill">Popular</span>
+                      )}
+                    </div>
+
+                    <span className="staff-fee-text">
+                      {fee > 0 ? `EGP ${fee.toFixed(2)}` : "FREE"}
                     </span>
-                    <span className="staff-category-pill">
-                      {service.category}
-                    </span>
-                    {service.popular && (
-                      <span className="staff-category-pill">Popular</span>
-                    )}
                   </div>
 
-                  <span className="staff-fee-text">
-                    {fee > 0 ? `EGP ${fee.toFixed(2)}` : "FREE"}
-                  </span>
-                </div>
+                  <h3 className="staff-card-title">{service.title}</h3>
 
-                <h3 className="staff-card-title">{service.title}</h3>
-
-                {(service.department || service.processingTime) && (
-                  <div className="staff-card-meta">
-                    {[service.department, service.processingTime]
-                      .filter(Boolean)
-                      .join(" • ")}
-                  </div>
-                )}
-
-                <p className="staff-card-desc">{service.description}</p>
-
-                {Array.isArray(service.keywords) &&
-                  service.keywords.length > 0 && (
-                    <div className="staff-keywords-wrap">
-                      {service.keywords.map((kw) => (
-                        <span key={kw} className="staff-keyword-chip">
-                          #{kw}
-                        </span>
-                      ))}
+                  {(service.department || service.processingTime) && (
+                    <div className="staff-card-meta">
+                      {[service.department, service.processingTime]
+                        .filter(Boolean)
+                        .join(" • ")}
                     </div>
                   )}
 
-                <div className="staff-card-actions">
-                  <Link
-                    to={`/staff/services/${id}/builder`}
-                    className="staff-action-btn"
-                    style={{ textDecoration: "none" }}
-                  >
-                    <FileText size={14} />
-                    <span>
-                      Form Fields ({Array.isArray(service.formFields) ? service.formFields.length : 0})
-                    </span>
-                  </Link>
+                  <p className="staff-card-desc">{service.description}</p>
 
-                  <button
-                    type="button"
-                    className="staff-action-btn"
-                    disabled={isBusy}
-                    onClick={() => openEditForm(service)}
-                  >
-                    <Edit3 size={14} />
-                    <span>Edit</span>
-                  </button>
+                  {Array.isArray(service.keywords) &&
+                    service.keywords.length > 0 && (
+                      <div className="staff-keywords-wrap">
+                        {service.keywords.map((kw) => (
+                          <span key={kw} className="staff-keyword-chip">
+                            #{kw}
+                          </span>
+                        ))}
+                      </div>
+                    )}
 
-                  <button
-                    type="button"
-                    className={`staff-action-btn ${
-                      isDraft ? "publish-toggle" : "draft-toggle"
-                    }`}
-                    disabled={isBusy || cannotPublish}
-                    title={
-                      cannotPublish
-                        ? "Add at least one field in Form Fields before publishing"
-                        : undefined
-                    }
-                    onClick={() => handleToggleStatus(service)}
-                  >
-                    {isDraft ? <Eye size={14} /> : <EyeOff size={14} />}
-                    <span>
-                      {isDraft
-                        ? cannotPublish
-                          ? "Publish (Needs Fields)"
-                          : "Publish (Active)"
-                        : "Set as Draft"}
-                    </span>
-                  </button>
+                  <div className="staff-card-actions">
+                    <Link
+                      to={`/staff/services/${id}/builder`}
+                      className="staff-action-btn"
+                      style={{ textDecoration: "none" }}
+                    >
+                      <FileText size={14} />
+                      <span>
+                        Form Fields (
+                        {Array.isArray(service.formFields)
+                          ? service.formFields.length
+                          : 0}
+                        )
+                      </span>
+                    </Link>
 
-                  {!isConfirmingDelete ? (
                     <button
                       type="button"
-                      className="staff-action-btn danger"
+                      className="staff-action-btn"
                       disabled={isBusy}
-                      onClick={() => setConfirmDeleteId(id)}
+                      onClick={() => openEditForm(service)}
                     >
-                      <Trash2 size={14} />
-                      <span>Delete</span>
+                      <Edit3 size={14} />
+                      <span>Edit</span>
                     </button>
-                  ) : (
-                    <>
+
+                    <button
+                      type="button"
+                      className={`staff-action-btn ${
+                        isDraft ? "publish-toggle" : "draft-toggle"
+                      }`}
+                      disabled={isBusy || cannotPublish}
+                      title={
+                        cannotPublish
+                          ? "Add at least one field in Form Fields before publishing"
+                          : undefined
+                      }
+                      onClick={() => handleToggleStatus(service)}
+                    >
+                      {isDraft ? <Eye size={14} /> : <EyeOff size={14} />}
+                      <span>
+                        {isDraft
+                          ? cannotPublish
+                            ? "Publish (Needs Fields)"
+                            : "Publish (Active)"
+                          : "Set as Draft"}
+                      </span>
+                    </button>
+
+                    {!isConfirmingDelete ? (
                       <button
                         type="button"
-                        className="staff-action-btn danger-solid"
+                        className="staff-action-btn danger"
                         disabled={isBusy}
-                        onClick={() => handleDelete(service)}
+                        onClick={() => setConfirmDeleteId(id)}
                       >
-                        {isBusy ? "Deleting..." : "Confirm Delete"}
+                        <Trash2 size={14} />
+                        <span>Delete</span>
                       </button>
-                      <button
-                        type="button"
-                        className="staff-action-btn"
-                        disabled={isBusy}
-                        onClick={() => setConfirmDeleteId(null)}
-                      >
-                        Cancel
-                      </button>
-                    </>
-                  )}
-                </div>
-              </article>
-            );
-          })}
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          className="staff-action-btn danger-solid"
+                          disabled={isBusy}
+                          onClick={() => handleDelete(service)}
+                        >
+                          {isBusy ? "Deleting..." : "Confirm Delete"}
+                        </button>
+                        <button
+                          type="button"
+                          className="staff-action-btn"
+                          disabled={isBusy}
+                          onClick={() => setConfirmDeleteId(null)}
+                        >
+                          Cancel
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
           </div>
 
           <Pagination

@@ -1,4 +1,3 @@
-
 import { Routes, Route } from "react-router-dom";
 import MainLayout from "./layouts/MainLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -16,6 +15,7 @@ import ServicesPage from "./pages/ServicesPage";
 import ServiceDetailsPage from "./pages/ServiceDetailsPage";
 import StaffServicesPage from "./pages/StaffServicesPage";
 import StaffRequestsPage from "./pages/StaffRequestsPage";
+import StaffDashboardPage from "./pages/StaffDashboardPage";
 import StaffAnnouncementsPage from "./pages/StaffAnnouncementsPage";
 import ServiceBuilderPage from "./pages/ServiceBuilderPage";
 import RequestsPage from "./pages/RequestsPage";
@@ -70,6 +70,15 @@ export default function App() {
           element={
             <ProtectedRoute allowedRoles={["student"]}>
               <RequestDetailsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/staff/dashboard"
+          element={
+            <ProtectedRoute allowedRoles={["staff"]}>
+              <StaffDashboardPage />
             </ProtectedRoute>
           }
         />
@@ -146,18 +155,10 @@ export default function App() {
           }
         />
 
-        <Route
-          path="/reviews"
-          element={
-            <ProtectedRoute allowedRoles={["student"]}>
-              <ReviewsPage />
-            </ProtectedRoute>
-          }
-        />
+        <Route path="/reviews" element={<ReviewsPage />} />
 
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </MainLayout>
   );
 }
-
