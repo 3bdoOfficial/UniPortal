@@ -1,4 +1,5 @@
 
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   FileText,
@@ -14,30 +15,50 @@ import {
   History,
   LayoutGrid,
 } from "lucide-react";
+import { announcementService } from "../services/announcementService";
 
 import "./HomePage.css";
 
+const formatShortDate = (isoString) => {
+  if (!isoString) return "";
+  try {
+    return new Date(isoString).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+    });
+  } catch {
+    return "";
+  }
+};
+
 export default function HomePage() {
-  const announcements = [
-    {
-      title: "Registration is Open",
-      description:
-        "Students can now register for the upcoming semester.",
-      date: "University Announcement",
-    },
-    {
-      title: "Exam Schedule",
-      description:
-        "Check the latest updates about examination schedules.",
-      date: "Academic Affairs",
-    },
-    {
-      title: "University Events",
-      description:
-        "Stay updated with the latest university events and activities.",
-      date: "Student Affairs",
-    },
-  ];
+  const [announcements, setAnnouncements] = useState([]);
+  const [announcementsLoading, setAnnouncementsLoading] = useState(true);
+  const [announcementsError, setAnnouncementsError] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadLatestAnnouncements = async () => {
+      try {
+        const res = await announcementService.getAnnouncements({ limit: 3 });
+        if (!cancelled) {
+          setAnnouncements(Array.isArray(res?.data) ? res.data : []);
+        }
+      } catch {
+        if (!cancelled) {
+          setAnnouncementsError(true);
+        }
+      } finally {
+        if (!cancelled) {
+          setAnnouncementsLoading(false);
+        }
+      }
+    };
+    loadLatestAnnouncements();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const services = [
     {
@@ -181,26 +202,57 @@ export default function HomePage() {
               <Megaphone size={21} />
               Latest Announcements
             </h2>
+
+            <Link to="/announcements" className="view-all">
+              View All →
+            </Link>
           </div>
 
           <div className="announcements-list">
 
-            {announcements.map((item, index) => (
-              <div className="announcement-item" key={index}>
+            {announcementsLoading ? (
+              <p style={{ color: "#3D6DA3", fontSize: "13.5px", margin: "8px 0" }}>
+                Loading latest announcements...
+              </p>
+            ) : announcementsError ? (
+              <p style={{ color: "#991b1b", fontSize: "13.5px", margin: "8px 0" }}>
+                Could not load announcements right now.
+              </p>
+            ) : announcements.length === 0 ? (
+              <p style={{ color: "#3D6DA3", fontSize: "13.5px", margin: "8px 0" }}>
+                No announcements have been published yet.
+              </p>
+            ) : (
+              announcements.map((item) => {
+                const snippet =
+                  item.content?.length > 105
+                    ? `${item.content.slice(0, 105).trim()}...`
+                    : item.content;
 
-                <span className="announcement-dot"></span>
+                return (
+                  <Link
+                    to="/announcements"
+                    className="announcement-item"
+                    key={item._id}
+                    style={{ textDecoration: "none" }}
+                  >
+                    <span className="announcement-dot"></span>
 
-                <div className="announcement-content">
-                  <h3>{item.title}</h3>
-                  <p>{item.description}</p>
-                </div>
+                    <div className="announcement-content">
+                      <h3>{item.title}</h3>
+                      <p>{snippet}</p>
+                    </div>
 
-                <span className="announcement-date">
-                  {item.date}
-                </span>
-
-              </div>
-            ))}
+                    <span className="announcement-date">
+                      {item.category}
+                      {item.createdAt
+                        ? ` • ${formatShortDate(item.createdAt)}`
+                        : ""}
+                    </span>
+                  </Link>
+                );
+              })
+            )}
 
           </div>
 
