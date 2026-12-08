@@ -77,11 +77,15 @@ On Windows PowerShell use `copy .env.example .env`.
 | Variable | Meaning |
 | --- | --- |
 | `PORT` | Backend port (default 5000) |
+| `NODE_ENV` | Environment name (development or production) |
 | `CLIENT_URL` | Frontend URL allowed by CORS (default http://localhost:5173) |
 | `MONGODB_URI` | Your MongoDB connection string |
 | `JWT_SECRET` | Any long random string used to sign tokens |
 | `JWT_EXPIRES_IN` | Token lifetime (default 7d) |
+| `ADMIN_FIRST_NAME`, `ADMIN_LAST_NAME` | Name of the first admin account |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Credentials for the first admin account |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Cloudinary account used to store uploaded images |
+| `CLOUDINARY_FOLDER` | Cloudinary folder where uploads are saved |
 
 Optional seed scripts:
 
@@ -126,6 +130,7 @@ VITE_API_BASE_URL=https://your-backend-url/api
 | `/api/reviews` | Read reviews; students add, edit, delete |
 | `/api/admin` | Admin creates staff accounts |
 | `/api/health` | Server health check |
+| `/api/announcements` | Announcements shown on the home page; public read, staff create, update and delete |
 
 ## Team
 
