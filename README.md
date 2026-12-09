@@ -140,9 +140,9 @@ VITE_API_BASE_URL=https://your-backend-url/api
 
 ## Live Demo
 
-- Frontend: https://uni-portal-rouge.vercel.app/
-- API: https://uniportal-production-2204c86c.up.railway.app/api/health
-
+- Frontend on Vercel: https://uni-portal-rouge.vercel.app/
+- Backend API on Railway: https://uniportal-production-2204c86c.up.railway.app/api/health
+  
 ## Team
 
 - Hadeer Ebrahim Mossad
