@@ -23,4 +23,3 @@ export const CLOUDINARY_CLOUD_NAME =
 export const CLOUDINARY_API_KEY = process.env.CLOUDINARY_API_KEY?.trim() || "";
 export const CLOUDINARY_API_SECRET =
   process.env.CLOUDINARY_API_SECRET?.trim() || "";
-export const CLOUDINARY_URL = process.env.CLOUDINARY_URL?.trim() || "uniportal";
