@@ -138,6 +138,11 @@ VITE_API_BASE_URL=https://your-backend-url/api
 | `/api/health`        | Server health check                                                                |
 | `/api/announcements` | Announcements shown on the home page; public read, staff create, update and delete |
 
+## Live Demo
+
+- Frontend: https://uni-portal-rouge.vercel.app/
+- API: https://uniportal-production-2204c86c.up.railway.app/api
+
 ## Team
 
 - Hadeer Ebrahim Mossad
