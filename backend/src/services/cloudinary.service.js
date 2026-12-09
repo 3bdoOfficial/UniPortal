@@ -4,7 +4,6 @@ import {
   CLOUDINARY_API_SECRET,
   CLOUDINARY_CLOUD_NAME,
   CLOUDINARY_URL,
-  CLOUDINARY_URL,
 } from "../config/env.js";
 
 let configured = false;
