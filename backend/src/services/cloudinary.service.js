@@ -3,7 +3,7 @@ import {
   CLOUDINARY_API_KEY,
   CLOUDINARY_API_SECRET,
   CLOUDINARY_CLOUD_NAME,
-  CLOUDINARY_FOLDER,
+  CLOUDINARY_URL,
   CLOUDINARY_URL,
 } from "../config/env.js";
 
@@ -52,8 +52,8 @@ export const uploadImageBufferToCloudinary = (file, subfolder = "general") => {
     .trim()
     .replace(/^\/+|\/+$/g, "");
   const folder = cleanSubfolder
-    ? `${CLOUDINARY_FOLDER}/${cleanSubfolder}`
-    : CLOUDINARY_FOLDER;
+    ? `${CLOUDINARY_URL}/${cleanSubfolder}`
+    : CLOUDINARY_URL;
 
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
