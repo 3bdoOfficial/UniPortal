@@ -141,8 +141,7 @@ VITE_API_BASE_URL=https://your-backend-url/api
 ## Live Demo
 
 - **Website:** https://uni-portal-rouge.vercel.app/
-- **Frontend:** https://github.com/3bdoOfficial/UniPortal/tree/main/frontend
-- **Backend:** https://github.com/3bdoOfficial/UniPortal/tree/main/backend
+- **Backend API:** https://uniportal-production-2204c86c.up.railway.app/api/health
   
 ## Team
 
